@@ -1,4 +1,4 @@
-**.sln
+# solution file is tracked so the project can be opened after cloning
 **/bin/
 **/obj/
 **/build/
