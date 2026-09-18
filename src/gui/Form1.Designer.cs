@@ -32,6 +32,9 @@ namespace B_TreeVisualizationGUI
         private void InitializeComponent()
         {
             panel1 = new Panel();
+            panelDescription = new Panel();
+            lblDescriptionHeader = new Label();
+            txtDescription = new TextBox();
             chkDebugMode = new CheckBox();
             txtInputData = new TextBox();
             cmbxMaxDegree = new ComboBox();
@@ -61,7 +64,7 @@ namespace B_TreeVisualizationGUI
             panel1.BackColor = SystemColors.ControlDarkDark;
             panel1.Controls.Add(chkDebugMode);
             panel1.Location = new Point(0, 0);
-            panel1.MinimumSize = new Size(905, 470);
+            panel1.MinimumSize = new Size(560, 470);
             panel1.Name = "panel1";
             panel1.Size = new Size(905, 502);
             panel1.TabIndex = 6;
@@ -380,15 +383,50 @@ namespace B_TreeVisualizationGUI
             btnSearchDeleteRange.TextColor = Color.White;
             btnSearchDeleteRange.UseVisualStyleBackColor = false;
             btnSearchDeleteRange.Click += btnSearchDeleteRange_Click;
-            // 
+            //
+            // panelDescription
+            //
+            panelDescription.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right;
+            panelDescription.BackColor = SystemColors.Control;
+            panelDescription.Controls.Add(txtDescription);
+            panelDescription.Controls.Add(lblDescriptionHeader);
+            panelDescription.Location = new Point(605, 0);
+            panelDescription.Name = "panelDescription";
+            panelDescription.Size = new Size(300, 502);
+            panelDescription.TabIndex = 20;
+            //
+            // lblDescriptionHeader
+            //
+            lblDescriptionHeader.Dock = DockStyle.Top;
+            lblDescriptionHeader.Font = new Font("Consolas", 12F, FontStyle.Bold);
+            lblDescriptionHeader.Name = "lblDescriptionHeader";
+            lblDescriptionHeader.Size = new Size(300, 30);
+            lblDescriptionHeader.TabIndex = 0;
+            lblDescriptionHeader.Text = "What's happening";
+            lblDescriptionHeader.TextAlign = ContentAlignment.MiddleCenter;
+            //
+            // txtDescription
+            //
+            txtDescription.BorderStyle = BorderStyle.FixedSingle;
+            txtDescription.Dock = DockStyle.Fill;
+            txtDescription.Font = new Font("Segoe UI", 11F);
+            txtDescription.Multiline = true;
+            txtDescription.Name = "txtDescription";
+            txtDescription.ReadOnly = true;
+            txtDescription.ScrollBars = ScrollBars.Vertical;
+            txtDescription.Size = new Size(300, 472);
+            txtDescription.TabIndex = 1;
+            txtDescription.WordWrap = true;
+            //
             // Form1
-            // 
+            //
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(905, 638);
+            ClientSize = new Size(1205, 638);
             Controls.Add(panel2);
             Controls.Add(panel1);
-            MinimumSize = new Size(921, 641);
+            Controls.Add(panelDescription);
+            MinimumSize = new Size(1221, 641);
             Name = "Form1";
             Text = "Form1";
             Load += Form1_Load;
@@ -403,6 +441,9 @@ namespace B_TreeVisualizationGUI
 
     #endregion
     private Panel panel1;
+        private Panel panelDescription;
+        private Label lblDescriptionHeader;
+        private TextBox txtDescription;
         private TextBox txtInputData;
         private ComboBox cmbxMaxDegree;
         private CheckBox chkDebugMode;

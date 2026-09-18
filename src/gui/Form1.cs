@@ -32,6 +32,26 @@ namespace B_TreeVisualizationGUI
     private long lastHighlightedAltID;
     private long altShiftHighlightID;
     private CancellationTokenSource cancellationTokenSource = new CancellationTokenSource();
+    private int _activeKey;
+
+    private void SetStepDescription(string text)
+    {
+      if (txtDescription != null)
+      {
+        txtDescription.Text = text;
+        txtDescription.SelectionStart = 0;
+        txtDescription.ScrollToCaret();
+      }
+    }
+
+    private static string FormatKeys(int[] keys, int numKeys)
+    {
+      if (keys == null || numKeys <= 0) return "(empty)";
+      int n = Math.Min(numKeys, keys.Length);
+      var sb = new System.Text.StringBuilder();
+      for (int i = 0; i < n; i++) { if (i > 0) sb.Append(", "); sb.Append(keys[i]); }
+      return sb.ToString();
+    }
 
     // Statuses we don't want to delay the animations
     private readonly HashSet<NodeStatus> _delayRequiringStatuses = new HashSet<NodeStatus>
@@ -177,6 +197,8 @@ namespace B_TreeVisualizationGUI
         case NodeStatus.Insert:
           {
             lblCurrentProcess.Text = $"Starting Insert process for {feedback.keys[0]}";
+            _activeKey = (feedback.keys != null && feedback.keys.Length > 0) ? feedback.keys[0] : _activeKey;
+            SetStepDescription($"Starting insertion of key {_activeKey}.\n\nEvery B-tree insertion begins at the root and walks down to a leaf, because all real data lives in the leaves and every leaf must sit at the same depth. As we descend we compare {_activeKey} against the keys in each node to choose which child pointer to follow.");
             break;
           }
         case NodeStatus.ISearching:
@@ -188,27 +210,36 @@ namespace B_TreeVisualizationGUI
               SetHighlightedLine(feedback.id); // Highlights node for animations
               UpdateVisuals(); // Update the panel to show changes
             }
+            SetStepDescription($"Descending into node {feedback.id}.\n\nWe scan this node's keys to decide where key {_activeKey} belongs. If this node is a leaf, this is where the key will go. If it is an internal node, we follow the correct child pointer downward. Note that we never drop the key into an internal node during the descent; insertion always lands in a leaf.");
             break;
           }
         case NodeStatus.Inserted:
           {
             lblCurrentProcess.Text = "Inserting key";
             Debug.WriteLine($"Creating or updating GUINode. ID={feedback.id}, Keys={String.Join(", ", feedback.keys)}");
+            string kInserted = FormatKeys(feedback.keys, feedback.numKeys);
+            string insertedText = $"Key {_activeKey} placed into leaf {feedback.id}.\n\nThe leaf now holds {feedback.numKeys} key(s): [{kInserted}]. Keys inside a node are kept in sorted order, so the new key is slid into its correct position rather than appended.";
+            bool createdFirstNode = false;
             if (nodeDictionary.TryGetValue(feedback.id, out GUINode? node) && node != null)
             {
               Debug.WriteLine($"Node found. Updating ID={feedback.id}");
+              if (node.NumKeys == 0) createdFirstNode = true; // node was freshly created and empty until now
               node.Keys = feedback.keys;
               node.NumKeys = feedback.numKeys;
               node.UpdateNodeWidth();
             }
             else
             {
+              createdFirstNode = true;
               lblCurrentProcess.Text += "\nCreated new root node.";
               Debug.WriteLine($"Node not found. Creating new node. ID={feedback.id}");
               bool isRoot = nodeDictionary.Count == 0;
               node = new GUINode(feedback.id, feedback.keys, true, isRoot, 0, 1);
               nodeDictionary[feedback.id] = node;
             }
+            if (createdFirstNode)
+              insertedText += "\n\nThis is the tree's very first node, so it also becomes the root.";
+            SetStepDescription(insertedText);
             if (chkDebugMode.Checked == true) ShowNodesMessageBox();
             SetHighlightedNode(feedback.id); // Highlights node for animations
             UpdateVisuals(); // Update the panel to show changes
@@ -225,6 +256,7 @@ namespace B_TreeVisualizationGUI
               node.Keys = feedback.keys;
               node.UpdateNodeWidth();
             }
+            SetStepDescription($"The promoted key rises into parent node {feedback.id}.\n\nThe parent now holds {feedback.numKeys} key(s): [{FormatKeys(feedback.keys, feedback.numKeys)}]. It gains one key and one child pointer. If this pushes the parent past its own limit, the parent will split too, and this can cascade upward all the way to the root.");
             SetHighlightedNode(feedback.id); // Highlights node for animations
             UpdateVisuals(); // Update the panel to show changes
             break;
@@ -240,6 +272,7 @@ namespace B_TreeVisualizationGUI
             nodeDictionary[feedback.id] = new GUINode(feedback.id, feedback.keys, isLeaf, isRoot, rootHeight, feedback.numKeys);
             if (oldRoot != null)
               oldRoot.IsRoot = false; // Update the old root to not say it's a root anymore
+            SetStepDescription($"The split reached the root, so a new root node {feedback.id} is created holding just the promoted median: [{FormatKeys(feedback.keys, feedback.numKeys)}].\n\nGrowing a new root is the ONLY way a B-tree gains height, and because it happens at the very top, all leaves still end up the same distance from the root. The tree just got one level taller while staying perfectly balanced.");
             if (chkDebugMode.Checked == true) ShowNodesMessageBox();
             SetHighlightedNode(feedback.id); // Highlights node for animations
             UpdateVisuals(); // Update the panel to show changes
@@ -253,6 +286,7 @@ namespace B_TreeVisualizationGUI
             {
               oldRoot = nodeDictionary[feedback.id]; // Update oldRoot global
             }
+            SetStepDescription($"Node {feedback.id} has overflowed.\n\nIt now holds more than the maximum a node may contain (2t - 1 keys for minimum degree t), which breaks the B-tree invariant. To repair it we split the node into two and push its middle (median) key up into the parent. Splitting instead of letting a node grow without bound is exactly what keeps every root-to-leaf path the same length, which is what 'balanced' means for a B-tree.");
             break;
           }
         case NodeStatus.SplitResult:
@@ -267,6 +301,7 @@ namespace B_TreeVisualizationGUI
                 node.Keys = feedback.keys;
                 node.NumKeys = feedback.numKeys;
                 node.UpdateNodeWidth();
+                SetStepDescription($"The overflowing node {feedback.id} keeps the lower half of its keys: [{FormatKeys(feedback.keys, feedback.numKeys)}] ({feedback.numKeys} keys).\n\nThe median has been lifted out to act as a separator in the parent, and the upper half of the keys moves into a brand-new sibling node.");
               }
             }
             else
@@ -286,6 +321,7 @@ namespace B_TreeVisualizationGUI
                 nodeDictionary[lastHighlightedID].nodeHighlighted = false;
                 nodeDictionary[lastHighlightedID].lineHighlighted = false;
               }
+              SetStepDescription($"A new sibling node {feedback.id} is created for the upper half of the keys: [{FormatKeys(feedback.keys, feedback.numKeys)}] ({feedback.numKeys} keys).\n\nBoth halves remain valid B-tree nodes, each with at least t - 1 keys, so the invariant holds on both sides of the split.");
             }
             if (chkDebugMode.Checked == true) ShowNodesMessageBox();
             SetHighlightedNode(feedback.id); // Highlights node for animations
@@ -592,6 +628,7 @@ namespace B_TreeVisualizationGUI
                                 SetHighlightedLine(feedback.altID, altShiftHighlightID); // Highlights node for animations
                             }
                             lblCurrentProcess.Text = $"Moving {feedback.altID} to new parent.";
+                            SetStepDescription($"Re-attaching child node {feedback.altID} under its new parent {feedback.id}.\n\nAfter the root split, the two halves of the old node become children of the new root, so their parent links are updated here.");
                             node.IsLeaf = false;
                             altShiftHighlightID = feedback.altID;
                             UpdateVisuals(); // Update the panel to show changes
@@ -747,7 +784,12 @@ namespace B_TreeVisualizationGUI
 
       // Positioning the visualsPanel
       // panel1.Location = new Point(0, 0); // Start at top-left corner
-      panel1.Size = new Size(this.ClientSize.Width, this.ClientSize.Height - panel2.Height); // Fill the space above buttonsPanel
+      int descriptionWidth = 300;
+      int topHeight = this.ClientSize.Height - panel2.Height;
+      panel1.Location = new Point(0, 0);
+      panel1.Size = new Size(this.ClientSize.Width - descriptionWidth, topHeight); // Fill the space above buttonsPanel, leaving room for the description panel
+      panelDescription.Location = new Point(this.ClientSize.Width - descriptionWidth, 0);
+      panelDescription.Size = new Size(descriptionWidth, topHeight);
 
       scrollableWidth = panel1.Width + 5000;
       scrollableHeight = panel1.Height + 5000;
@@ -813,8 +855,32 @@ namespace B_TreeVisualizationGUI
 
       // Use the stored tree for drawing
       panel1.SuspendLayout();
+      _tree.NodeBounds.Clear(); // Reset the node rectangle map for this frame
       _tree.DrawTree(e.Graphics, _tree.root, adjustedCenterX, adjustedCenterX, adjustedCenterY, width, heightNodesDrawn, _tree.root.height);
       panel1.ResumeLayout(true);
+      DrawStepConnector(e.Graphics); // Draw the connector line on top of the tree
+    }
+
+    private void DrawStepConnector(Graphics g)
+    {
+      if (_tree == null || _tree.NodeBounds == null) return;
+      float originX = panel1.ClientSize.Width - 2;
+      float originY = 30;
+      using (var pen = new Pen(Color.DarkOrange, 2f))
+      {
+        pen.DashStyle = System.Drawing.Drawing2D.DashStyle.Dash;
+        pen.CustomEndCap = new System.Drawing.Drawing2D.AdjustableArrowCap(5, 5);
+        DrawConnectorTo(g, pen, originX, originY, lastHighlightedID);
+        if (lastHighlightedAltID != 0)
+          DrawConnectorTo(g, pen, originX, originY, lastHighlightedAltID);
+      }
+    }
+
+    private void DrawConnectorTo(Graphics g, Pen pen, float ox, float oy, long nodeId)
+    {
+      if (nodeId == 0) return;
+      if (_tree.NodeBounds.TryGetValue(nodeId, out System.Drawing.RectangleF r))
+        g.DrawLine(pen, ox, oy, r.Right, r.Top + r.Height / 2f);
     }
 
     private async void btnInsert_Click(object sender, EventArgs e)

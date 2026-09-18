@@ -7,6 +7,8 @@
     private Panel displayPanel;
     private float nodeSpacing = 10;
     private List<float> leafStart = new List<float>(); // Useful for figuring out the position of leaves
+    public System.Collections.Generic.Dictionary<long, System.Drawing.RectangleF> NodeBounds
+      = new System.Collections.Generic.Dictionary<long, System.Drawing.RectangleF>(); // Maps node id to its on-screen rectangle for the current frame
 
     public GUITree(GUINode root, Panel displayPanel)
     {
@@ -42,6 +44,10 @@
       }
 
       currentNode.DisplayNode(graphics, x, y); // Draw the current node
+
+      // Record this node's on-screen rectangle so the connector line can point to it
+      NodeBounds[currentNode.ID] = new System.Drawing.RectangleF(
+          x - currentNode.NodeWidth / 2f, y, currentNode.NodeWidth, currentNode.NodeHeight);
 
       // Log if 'x' or 'y' is NaN before drawing the node
       if (float.IsNaN(x) || float.IsNaN(y))
