@@ -37,7 +37,7 @@ Here is where the project management and other documentation documents can be li
 # License
 This project is licensed under the MIT License. 
 
-# Contributors
+# Past Contributors
 
 - Andreas Kramer
 - Tristan Anderson
