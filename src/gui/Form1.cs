@@ -787,7 +787,9 @@ namespace B_TreeVisualizationGUI
 
       // Positioning the visualsPanel
       // panel1.Location = new Point(0, 0); // Start at top-left corner
-      int descriptionWidth = 300;
+      // Width comes from the designer rather than being repeated here, so the
+      // connector origin in DrawStepConnector always matches the real layout.
+      int descriptionWidth = panelDescription.Width;
       int topHeight = this.ClientSize.Height - panel2.Height;
       panel1.Location = new Point(0, 0);
       panel1.Size = new Size(this.ClientSize.Width - descriptionWidth, topHeight); // Fill the space above buttonsPanel, leaving room for the description panel
@@ -864,26 +866,93 @@ namespace B_TreeVisualizationGUI
       DrawStepConnector(e.Graphics); // Draw the connector line on top of the tree
     }
 
+    // Vertical gap between connector lines when a step involves two nodes, so
+    // the two lines leave the description panel separately instead of overlapping.
+    private const float ConnectorFanSpacing = 18f;
+
+    /// <summary>
+    /// Draws the line asked for in step 1 of the project brief: a connector from
+    /// the description panel to the node(s) the current step is explaining.
+    /// A split highlights two nodes at once (the node keeping the lower keys and
+    /// the new sibling), so this can draw more than one line.
+    /// </summary>
     private void DrawStepConnector(Graphics g)
     {
-      if (_tree == null || _tree.NodeBounds == null) return;
-      float originX = panel1.ClientSize.Width - 2;
-      float originY = 30;
-      using (var pen = new Pen(Color.DarkOrange, 2f))
+      if (_tree == null || _tree.NodeBounds == null || _tree.NodeBounds.Count == 0) return;
+
+      // Nodes this step is about. altID carries the second node of a split, or
+      // the child being re-attached during a root split.
+      List<long> targets = new List<long>();
+      if (lastHighlightedID != 0) targets.Add(lastHighlightedID);
+      if (lastHighlightedAltID != 0 && lastHighlightedAltID != lastHighlightedID)
+        targets.Add(lastHighlightedAltID);
+      if (targets.Count == 0) return;
+
+      // The description panel is flush against panel1's right edge, so the line
+      // starts on that boundary and appears to come out of the explanation text.
+      float originX = panel1.ClientSize.Width - 1;
+      float baseY = DescriptionAnchorY();
+
+      var previousMode = g.SmoothingMode;
+      g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+      for (int i = 0; i < targets.Count; i++)
       {
-        pen.DashStyle = System.Drawing.Drawing2D.DashStyle.Dash;
-        pen.CustomEndCap = new System.Drawing.Drawing2D.AdjustableArrowCap(5, 5);
-        DrawConnectorTo(g, pen, originX, originY, lastHighlightedID);
-        if (lastHighlightedAltID != 0)
-          DrawConnectorTo(g, pen, originX, originY, lastHighlightedAltID);
+        if (!_tree.NodeBounds.TryGetValue(targets[i], out RectangleF r)) continue;
+
+        PointF origin = new PointF(originX, baseY + i * ConnectorFanSpacing);
+        PointF target = EdgePointToward(r, origin);
+        if (float.IsNaN(target.X) || float.IsNaN(target.Y)) continue;
+
+        using (var pen = new Pen(Color.DarkOrange, 2f))
+        using (var arrow = new System.Drawing.Drawing2D.AdjustableArrowCap(5, 5))
+        {
+          pen.DashStyle = System.Drawing.Drawing2D.DashStyle.Dash;
+          pen.CustomEndCap = arrow;
+          g.DrawLine(pen, origin, target);
+        }
+
+        // A dot at the start makes it read as "this text refers to that node"
+        // rather than as a stray line crossing the canvas.
+        using (var originDot = new SolidBrush(Color.DarkOrange))
+          g.FillEllipse(originDot, origin.X - 3f, origin.Y - 3f, 6f, 6f);
       }
+
+      g.SmoothingMode = previousMode;
     }
 
-    private void DrawConnectorTo(Graphics g, Pen pen, float ox, float oy, long nodeId)
+    /// <summary>
+    /// Height in panel1's coordinates at which connectors leave the description
+    /// panel: just below its header, level with the opening lines of the text.
+    /// </summary>
+    private float DescriptionAnchorY()
     {
-      if (nodeId == 0) return;
-      if (_tree.NodeBounds.TryGetValue(nodeId, out System.Drawing.RectangleF r))
-        g.DrawLine(pen, ox, oy, r.Right, r.Top + r.Height / 2f);
+      float headerHeight = lblDescriptionHeader != null ? lblDescriptionHeader.Height : 30f;
+      return (panelDescription.Top - panel1.Top) + headerHeight + 14f;
+    }
+
+    /// <summary>
+    /// Point on the border of <paramref name="r"/> that lies on the line from its
+    /// centre towards <paramref name="toward"/>. Attaching the arrow here instead
+    /// of always at the node's right edge keeps it pointing at the node from
+    /// whichever direction the description panel happens to be.
+    /// </summary>
+    private static PointF EdgePointToward(RectangleF r, PointF toward)
+    {
+      float centerX = r.X + r.Width / 2f;
+      float centerY = r.Y + r.Height / 2f;
+      float dx = toward.X - centerX;
+      float dy = toward.Y - centerY;
+
+      if (Math.Abs(dx) < 0.01f && Math.Abs(dy) < 0.01f)
+        return new PointF(centerX, centerY);
+
+      // Scale the direction out until it first crosses one of the rectangle's sides.
+      float scaleX = Math.Abs(dx) > 0.01f ? (r.Width / 2f) / Math.Abs(dx) : float.MaxValue;
+      float scaleY = Math.Abs(dy) > 0.01f ? (r.Height / 2f) / Math.Abs(dy) : float.MaxValue;
+      float scale = Math.Min(scaleX, scaleY);
+
+      return new PointF(centerX + dx * scale, centerY + dy * scale);
     }
 
     private async void btnInsert_Click(object sender, EventArgs e)
