@@ -642,6 +642,7 @@ namespace B_TreeVisualizationGUI
                 case NodeStatus.Search:
                     {
                         lblCurrentProcess.Text = $"Starting Search process for {feedback.keys[0]}";
+                        SetStepDescription($"Looking for key {feedback.keys[0]}.\n\nWe always start at the top (the root) and work our way down. At each node we check the keys to decide which path to take. We keep going down until we find it or run out of nodes.");
                         break;
                     }
                 case NodeStatus.SearchRange:
@@ -653,41 +654,41 @@ namespace B_TreeVisualizationGUI
                             if (feedback.keys[0] + 1 != feedback.keys[1])
                                 lblCurrentProcess.Text += $" to {feedback.keys[1]}";
                         lblCurrentProcess.Text += ".";
+                        string rangeStart = feedback.keys.Length > 0 ? feedback.keys[0].ToString() : "?";
+                        string rangeEnd = feedback.keys.Length == 2 ? feedback.keys[1].ToString() : rangeStart;
+                        SetStepDescription($"Looking for all keys between {rangeStart} and {rangeEnd}.\n\nWe go down to the first matching key, then scan across the bottom of the tree collecting every key that fits in the range.");
                         break;
                     }
                 case NodeStatus.SSearching:
                     {
                         lblCurrentProcess.Text = $"Searching {feedback.id}.";
-                        SetHighlightedNode(feedback.id); // Highlights node for animations
-                        SetHighlightedLine(feedback.id); // Highlights node for animations
-                        UpdateVisuals(); // Update the panel to show changes
+                        SetHighlightedNode(feedback.id);
+                        SetHighlightedLine(feedback.id);
+                        UpdateVisuals();
+                        SetStepDescription($"Checking node {feedback.id}.\n\nWe look at the keys here one by one. If our key is smaller than what we see, we go down that path. If we reach the bottom and still haven't found it, the key is not in the tree.");
                         break;
                     }
                 case NodeStatus.Found:
                     {
-                        Debug.WriteLine("Received Found status."); // For debug purposes DELETE LATER
-                        if(feedback.numKeys != -1){
-                          lblCurrentProcess.Text = ("Key found."); // Inform user of what process is currently happening
-              
-                          if (nodeDictionary.TryGetValue(feedback.id, out GUINode? node))
-                          {
-                            node.Searched = true;
-                            lastSearched = node;
-                            /*
-                            int displayKey = feedback.keys[0];
-                            Person? displayPerson = feedback.contents[0];
-                            if (displayPerson != null){
-                              string name = displayPerson.ToString();
-                              lblCurrentProcess.Text += $"\nKey: {displayKey}" + $" Contents: {name}";
+                        Debug.WriteLine("Received Found status.");
+                        if (feedback.numKeys != -1)
+                        {
+                            lblCurrentProcess.Text = "Key found.";
+                            if (nodeDictionary.TryGetValue(feedback.id, out GUINode? node))
+                            {
+                                node.Searched = true;
+                                lastSearched = node;
+                                Debug.WriteLine($"Node ID={feedback.id} has been highlighted.");
                             }
-                            */
-                            Debug.WriteLine($"Node ID={feedback.id} has been highlighted."); // For debug purposes DELETE LATER
-                          }
-                          UpdateVisuals(); // Update the panel to show changes
-                          }else{
-                          lblCurrentProcess.Text = ("Key not found.");
-                        } 
-                      break;
+                            UpdateVisuals();
+                            SetStepDescription($"Found it! The key is in node {feedback.id}.\n\nSearch is done. Because every node keeps its keys in order, we only had to check a small number of nodes to get here.");
+                        }
+                        else
+                        {
+                            lblCurrentProcess.Text = "Key not found.";
+                            SetStepDescription($"Key not found.\n\nWe reached the bottom of the tree with no match. The key simply is not in here — there is nowhere else it could be hiding.");
+                        }
+                        break;
                     }
                 case NodeStatus.FoundRange:
                     {
@@ -698,14 +699,16 @@ namespace B_TreeVisualizationGUI
                             lastSearched = node;
                             Debug.WriteLine($"Node ID={feedback.id} has been highlighted.");
                         }
-                        SetHighlightedNode(feedback.id); // Highlights node for animations
-                        UpdateVisuals(); // Update the panel to show changes
+                        SetHighlightedNode(feedback.id);
+                        UpdateVisuals();
+                        SetStepDescription($"Picked up keys [{string.Join(", ", feedback.keys.Take(feedback.numKeys))}] from node {feedback.id}.\n\nWe grab every matching key from this node and keep moving right until we pass the end of the range.");
                         break;
                     }
                 case NodeStatus.FoundRangeComplete:
                     {
                         lblCurrentProcess.Text = "Listing all entries found.\nThe aggregate of all found range statuses." +
                           $"\n{string.Join(", ", feedback.keys)}";
+                        SetStepDescription($"Done! All matching keys: [{string.Join(", ", feedback.keys)}].\n\nWe scanned across the bottom of the tree and collected everything in the range. The results are already in order — no extra sorting needed.");
                         break;
                     }
                 case NodeStatus.NodeDeleted:
