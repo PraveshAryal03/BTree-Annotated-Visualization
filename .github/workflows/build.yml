@@ -1,0 +1,60 @@
+name: Build & Fast Tests
+
+# Runs on every push and PR. Two jobs:
+#   build       - proves the whole solution (including the WinForms GUI) compiles.
+#                 This must run on Windows: src/gui targets net8.0-windows and
+#                 cannot be built on macOS or Linux, so CI is how the team
+#                 verifies the GUI still compiles before a snapshot is uploaded.
+#   fast-tests  - the quick half of the NUnit suite. RangeTests (two fixtures of
+#                 10,000 keys each) and BPlusStressTests dominate the ~22 minute
+#                 full run, so they are excluded here and run nightly in
+#                 full-tests.yml instead.
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build solution (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore BTree-Visualization.sln
+
+      - name: Build solution (Release)
+        run: dotnet build BTree-Visualization.sln --no-restore --configuration Release
+
+  fast-tests:
+    name: Fast tests (excludes stress/benchmark/thread)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      # The tree cores and the test project are plain net8.0, so they run on
+      # Linux runners, which bill at 1x instead of the Windows runner's 2x.
+      - name: Run fast tests
+        run: >
+          dotnet test tests/tests.csproj
+          --configuration Release
+          --filter "FullyQualifiedName!~RangeTests&FullyQualifiedName!~BPlusStressTests"
+          --logger "console;verbosity=normal"
