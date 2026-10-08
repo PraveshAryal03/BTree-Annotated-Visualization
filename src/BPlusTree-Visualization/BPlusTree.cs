@@ -71,7 +71,7 @@ namespace BPlusTreeVisualization
 
     public void Delete(int key)
     {
-      bufferBlock.SendAsync((NodeStatus.Delete, 0, -1, [], [], 0, -1, [], []));
+      bufferBlock.SendAsync((NodeStatus.Delete, 0, 1, [key], [], 0, -1, [], []));
       Stack<Tuple<BPlusNonLeafNode<T>,int>> pathStack = new Stack<Tuple<BPlusNonLeafNode<T>,int>>();
       _Root.DeleteKey(key, pathStack);
       if (_Root.NumKeys == 0 && _Root as BPlusNonLeafNode<T> != null)

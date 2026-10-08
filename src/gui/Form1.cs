@@ -33,6 +33,9 @@ namespace B_TreeVisualizationGUI
     private long altShiftHighlightID;
     private CancellationTokenSource cancellationTokenSource = new CancellationTokenSource();
     private int _activeKey;
+    // chkBTreeTrue.Checked == true selects the BPlusTree engine (see the
+    // producer task setup below); this just gives that meaning a name.
+    private bool IsBPlusMode => chkBTreeTrue.Checked;
 
     private void SetStepDescription(string text)
     {
@@ -44,7 +47,7 @@ namespace B_TreeVisualizationGUI
       }
     }
 
-    private static string FormatKeys(int[] keys, int numKeys)
+    internal static string FormatKeys(int[] keys, int numKeys)
     {
       if (keys == null || numKeys <= 0) return "(empty)";
       int n = Math.Min(numKeys, keys.Length);
@@ -328,20 +331,34 @@ namespace B_TreeVisualizationGUI
             UpdateVisuals(); // Update the panel to show changes
             break;
           }
+        case NodeStatus.Delete:
+          {
+            // B+Tree-only: B-Tree's Delete(key) always forwards to DeleteRange(key, key + 1)
+            // instead, so this status is never emitted by the B-Tree engine.
+            _activeKey = feedback.keys.Length > 0 ? feedback.keys[0] : _activeKey;
+            lblCurrentProcess.Text = $"Starting Delete process for {_activeKey}.";
+            SetStepDescription(StepDescriptions.Delete(_activeKey));
+            break;
+          }
         case NodeStatus.DeleteRange:
           {
+            bool isSingleKey = feedback.keys.Length < 2 || feedback.keys[0] + 1 == feedback.keys[1];
+            _activeKey = feedback.keys.Length > 0 ? feedback.keys[0] : _activeKey;
             lblCurrentProcess.Text = $"Starting Delete process for ";
             if (feedback.keys.Length > 0)
               lblCurrentProcess.Text += $"{feedback.keys[0]}";
             if (feedback.keys.Length == 2)
-              if (feedback.keys[0] + 1 != feedback.keys[1])
+              if (!isSingleKey)
                 lblCurrentProcess.Text += $" to {feedback.keys[1]}";
             lblCurrentProcess.Text += ".";
+            int rangeEndKey = feedback.keys.Length == 2 ? feedback.keys[1] : _activeKey;
+            SetStepDescription(StepDescriptions.DeleteRangeStart(_activeKey, rangeEndKey, isSingleKey));
             break;
           }
         case NodeStatus.Restoration:
           {
             lblCurrentProcess.Text = $"Starting restoration process for {feedback.id}";
+            SetStepDescription(StepDescriptions.Restoration(feedback.id));
             SetHighlightedNode(feedback.id); // Highlights node for animations
             SetHighlightedLine(feedback.id); // Highlights node for animations
             UpdateVisuals(); // Update the panel to show changes
@@ -350,6 +367,7 @@ namespace B_TreeVisualizationGUI
         case NodeStatus.DSearching:
           {
             lblCurrentProcess.Text = $"Searching {feedback.id} for keys to delete.";
+            SetStepDescription(StepDescriptions.DSearching(feedback.id, _activeKey, IsBPlusMode));
             SetHighlightedNode(feedback.id); // Highlights node for animations
             SetHighlightedLine(feedback.id); // Highlights node for animations
             UpdateVisuals(); // Update the panel to show changes
@@ -360,7 +378,8 @@ namespace B_TreeVisualizationGUI
             if (feedback.numKeys == -1)
             {
               Debug.WriteLine($"Key not found for deletion in node ID={feedback.id}.");
-              MessageBox.Show("Key is not in the tree.");
+              lblCurrentProcess.Text = "Key is not in the tree.";
+              SetStepDescription(StepDescriptions.DeletedNotFound(IsBPlusMode));
             }
             else
             {
@@ -372,6 +391,7 @@ namespace B_TreeVisualizationGUI
                 node.Keys = feedback.keys;
                 node.NumKeys = feedback.numKeys;
                 node.UpdateNodeWidth();
+                SetStepDescription(StepDescriptions.Deleted(feedback.id, feedback.keys, feedback.numKeys, IsBPlusMode));
                 Debug.WriteLine($"Node ID={feedback.id} updated after key deletion. Remaining keys: {String.Join(", ", node.Keys)}");
               }
               else
@@ -390,6 +410,7 @@ namespace B_TreeVisualizationGUI
             {
               Debug.WriteLine($"Key not found for deletion in node ID={feedback.id}.");
               lblCurrentProcess.Text = $"Nothing was deleted in this node.";
+              SetStepDescription(StepDescriptions.DeletedRangeNothing());
             }
             else if (nodeDictionary.TryGetValue(feedback.id, out GUINode? node) && node != null)
             {
@@ -398,11 +419,12 @@ namespace B_TreeVisualizationGUI
               node.Keys = feedback.keys;
               node.NumKeys = feedback.numKeys;
               node.UpdateNodeWidth();
+              SetStepDescription(StepDescriptions.DeletedRangeSuccess(feedback.id, feedback.keys, feedback.numKeys));
               Debug.WriteLine($"Node ID={feedback.id} updated after key deletion. Remaining keys: {String.Join(", ", node.Keys)}");
             }
             else
             {
-              lblCurrentProcess.Text = $"Something went wrong.";
+              lblCurrentProcess.Text = $"Something went wrong: node {feedback.id} was not found.";
               Debug.WriteLine($"Node with ID={feedback.id} not found when attempting to update after deletion.");
             }
             SetHighlightedNode(feedback.id); // Highlights node for animations
@@ -412,6 +434,7 @@ namespace B_TreeVisualizationGUI
         case NodeStatus.FSearching:
           {
             lblCurrentProcess.Text = $"Searching {feedback.id} for right most leaf.";
+            SetStepDescription(StepDescriptions.FSearching(feedback.id));
             SetHighlightedNode(feedback.id); // Highlights node for animations
             SetHighlightedLine(feedback.id); // Highlights node for animations
             UpdateVisuals(); // Update the panel to show changes
@@ -428,6 +451,7 @@ namespace B_TreeVisualizationGUI
                 node.Keys = feedback.keys;
                 node.NumKeys = feedback.numKeys;
                 node.UpdateNodeWidth();
+                SetStepDescription(StepDescriptions.Forfeit(feedback.id, feedback.keys, feedback.numKeys, true));
                 Debug.WriteLine($"Node ID={feedback.id} updated after key deletion. Remaining keys: {String.Join(", ", node.Keys)}");
               }
               else
@@ -438,6 +462,7 @@ namespace B_TreeVisualizationGUI
             else
             {
               lblCurrentProcess.Text = "Couldn't retrieve key because the node was empty.";
+              SetStepDescription(StepDescriptions.Forfeit(feedback.id, feedback.keys, feedback.numKeys, false));
             }
             SetHighlightedNode(feedback.id); // Highlights node for animations
             SetHighlightedLine(feedback.id); // Highlights node for animations
@@ -455,6 +480,7 @@ namespace B_TreeVisualizationGUI
               SetHighlightedNode(feedback.id);
               UpdateVisuals(); // Update the panel to show changes
               lblCurrentProcess.Text = "Updating the keys of the non-leaf node after key deletion.";
+              SetStepDescription(StepDescriptions.UpdateKeyValues(feedback.id, feedback.keys, feedback.numKeys));
             }
             break;
           }
@@ -537,6 +563,22 @@ namespace B_TreeVisualizationGUI
                         {
                             Debug.WriteLine($"Node with ID={feedback.altID} not found when attempting to update after deletion.");
                         }
+                        // sibling is still a valid reference here (TryGetValue always assigns its
+                        // out parameter); its IsRoot flag reflects state from before the merge,
+                        // since only the merged node's IsRoot is ever written above.
+                        if (feedback.status == NodeStatus.MergeRoot)
+                        {
+                          SetStepDescription(StepDescriptions.MergeRoot(feedback.id, feedback.keys, feedback.numKeys, IsBPlusMode));
+                        }
+                        else if (sibling != null && sibling.IsRoot)
+                        {
+                          SetStepDescription(StepDescriptions.MergeCollapsesRoot(feedback.id, feedback.altID));
+                        }
+                        else
+                        {
+                          int[] siblingKeysForText = sibling?.Keys ?? System.Array.Empty<int>();
+                          SetStepDescription(StepDescriptions.Merge(feedback.id, feedback.altID, siblingKeysForText, IsBPlusMode));
+                        }
                         SetHighlightedNode(feedback.id); // Highlights node for animations
                         SetHighlightedLine(feedback.id); // Highlights node for animations
                         UpdateVisuals();
@@ -550,6 +592,7 @@ namespace B_TreeVisualizationGUI
                             node.Keys = feedback.keys; // Update keys array
                             node.NumKeys = feedback.numKeys; // Update NumKeys
                             node.UpdateNodeWidth(); // Recalculate the node's width based on the updated number of keys
+                            SetStepDescription(StepDescriptions.MergeParent(feedback.id, feedback.keys, feedback.numKeys));
                             Debug.WriteLine($"Node ID={feedback.id} updated. Remaining keys: {String.Join(", ", node.Keys)}");
                         }
                         else
@@ -588,6 +631,7 @@ namespace B_TreeVisualizationGUI
                             Debug.WriteLine($"Node with ID={feedback.altID} not found when attempting to update after deletion.");
                         }
                         lblCurrentProcess.Text = "Node was in underflow and took one or more entries from its sibiling.";
+                        SetStepDescription(StepDescriptions.UnderFlow(feedback.id, feedback.keys, feedback.numKeys, feedback.altID, feedback.altKeys, feedback.altNumKeys, IsBPlusMode));
                         SetHighlightedNode(feedback.id); // Highlights node for animations
                         SetHighlightedLine(feedback.id); // Highlights node for animations
                         UpdateVisuals(); // Update the panel to show changes
