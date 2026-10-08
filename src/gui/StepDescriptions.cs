@@ -264,6 +264,29 @@ namespace B_TreeVisualizationGUI
     }
 
     // ---------------------------------------------------------------
+    // NodeDeleted (shared)
+    // ---------------------------------------------------------------
+
+    /// <summary>
+    /// Fires when an emptied node is unlinked from its parent and discarded.
+    /// </summary>
+    internal static string NodeDeleted(long nodeId, long parentId, bool isBPlus)
+    {
+      string structure = isBPlus ? "B+Tree" : "B-tree";
+      string extra = isBPlus
+        ? " If this was a leaf, its neighbours' sibling links are re-pointed " +
+          "around it so a range scan can still walk the leaf level without " +
+          "falling off."
+        : "";
+      return $"Node {nodeId} is now empty and is removed from the tree.\n\n" +
+        $"A merge moved this node's remaining keys into a sibling, so nothing " +
+        $"is left here. The empty node is unlinked from parent {parentId} and " +
+        $"discarded, which is how a {structure} reclaims space as keys are " +
+        $"deleted. No key is lost in the process — they all now live in the " +
+        $"node it merged into.{extra}";
+    }
+
+    // ---------------------------------------------------------------
     // Insertion
     // ---------------------------------------------------------------
 

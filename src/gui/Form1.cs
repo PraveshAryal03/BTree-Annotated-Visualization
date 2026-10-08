@@ -772,6 +772,7 @@ namespace B_TreeVisualizationGUI
                             Debug.WriteLine($"Node ID={feedback.id} deleted.");
                             nodeDictionary.Remove(feedback.id);
                         }
+                        SetStepDescription(StepDescriptions.NodeDeleted(feedback.id, feedback.altID, IsBPlusMode));
                         SetHighlightedNode(feedback.altID); // Highlights node for animations
                         UpdateVisuals(); // Update the panel to show changes
                         break;
