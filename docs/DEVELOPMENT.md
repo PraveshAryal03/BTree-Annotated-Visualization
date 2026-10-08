@@ -35,9 +35,9 @@ dotnet build src/BPlusTree-Visualization/BPlusTree-Visualization.csproj
 
 ## Testing
 
-The full suite is 67 tests and takes roughly **22 minutes**. Almost all of that
+The full suite is 70 tests and takes roughly **22 minutes**. Almost all of that
 comes from just 13 tests: `RangeTests` (two fixtures of 10,000 keys each) and
-`BPlusStressTests`. The other 54 tests finish in well under a second, so most of
+`BPlusStressTests`. The other 57 tests finish in well under a second, so most of
 the time you want the fast subset, which is what CI runs on every push:
 
 ```
@@ -45,12 +45,16 @@ dotnet test tests/tests.csproj \
   --filter "FullyQualifiedName!~RangeTests&FullyQualifiedName!~BPlusStressTests"
 ```
 
-Measured: 54 passed in 139 ms, versus 67 passed in 21m 48s for the full run.
+Measured: 57 passed in 628 ms for the fast subset. The full run (measured at
+67 tests, before `ThreadTests` was revived) took 21m 48s.
 
-Note that `BenchMarkTests` (`ScientificMethod.cs`) and `ThreadTests`
-(`ThreadTest.cs`) have their `[TestFixture]` attributes commented out, so they
-currently contribute no tests at all. Don't bother excluding them — and be aware
-those files are effectively dormant if you were counting on their coverage.
+Note that `BenchMarkTests` (`ScientificMethod.cs`) has its `[TestFixture]`
+attribute commented out, so it currently contributes no tests at all — don't
+count on its coverage. `ThreadTests` (`ThreadTest.cs`) is active again: it
+checks that every command's status messages arrive in a valid order (a DFA
+built from the current engine), at degrees 3, 4 and 30, in well under a second.
+If you add or reorder a `NodeStatus` send in the B-Tree engine, update
+`DefineStatusPrecedence` in that file or this test will fail.
 
 Full suite, when you need it (before a snapshot upload, for example):
 
