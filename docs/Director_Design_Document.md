@@ -2,418 +2,275 @@
 
 **Project:** Detailed Annotated B-Tree, B+Tree and B\*Tree Animations
 **Course:** CS 4488, Fall 2026 — Idaho State University
-**Team:** Team 3
-**Director:** Saurav Bhusal
-**Snapshot date:** 17 September 2026
-**Snapshot commit:** `8a5e3b0` on `main`
+**Team:** Team 3 · **Director:** Saurav Bhusal
+**Report date:** 8 October 2026
+**Period covered:** 18 September – 8 October 2026
+**Revision:** 2 (supersedes the 17 September edition)
 
 ---
 
-## 1. Purpose of this document
+## 1. Purpose
 
-This is the design document accompanying the bi-weekly code snapshot
-(`code.zip`). It records what the system is, how it is built, what has been
-delivered so far, what has been verified, and what remains.
-
-It is written to be read alongside the source. Where it describes behaviour, the
-relevant file and class are named so a reader can go check the claim.
+Design document accompanying the bi-weekly code snapshot. It records the state
+of the system, the design decisions behind it, what has been verified, and what
+remains. Revision 2 also responds to the instructor's feedback on revision 1,
+which is addressed first because it changed what this period produced.
 
 ---
 
-## 2. Project overview
+## 2. Response to instructor feedback
 
-### 2.1 The objective
+The feedback on the first Director report was:
 
-The project brief asks for step-by-step, user-controlled animations of B-Tree,
-B+Tree and B\*Tree **insertion**, **search** and **deletion**. Each step must be
-paired with an extensive written description, and a line must connect that
-description to the node or nodes being changed. The stated goal is that a
-CS 4412/5512 student could learn the algorithm well enough to implement it.
+> This was a solid initial director report. Note there are various variations
+> of the B+tree and b\*tree, in particular under what circumstances nodes are
+> split and combined and whether 1 node is split into 2 or if 2 nodes are split
+> into three or whether 2 nodes are combined into 1 or 3 into 2. Those details
+> need to be explained to the user and ideally visualized.
 
-The brief sets out five steps:
+Taken as two requirements: **be explicit about which variant we implement**, and
+**explain that variant to the student on screen**. Three pieces of work follow
+from it.
+
+### 2.1 A written specification of the variants
+
+`docs/BStarTree_Design.md` (new) states, for each structure, exactly when nodes
+split and combine and in what shape:
+
+| | **B-tree** | **B+Tree** | **B\*Tree** |
+|---|---|---|---|
+| Min occupancy (non-root) | ~1/2 | ~1/2 | **~2/3** |
+| First response to overflow | Split immediately | Split immediately | **Redistribute into a sibling** |
+| Split shape | **1 → 2** | **1 → 2** | **2 → 3** (1 → 2 at the root only) |
+| Key promoted on split | Median **moves** up | Leaf: **copied** up; internal: **moves** up | Separators **copied** up at leaf level |
+| Merge shape | **2 → 1** | **2 → 1** | **3 → 2** |
+| A key can appear twice | No | **Yes** | **Yes** |
+
+The document also explains *why* the shapes differ — a B\*Tree cannot merge two
+nodes into one because each is already about two-thirds full, so the result
+would overflow; and the root is the one place a B\*Tree still splits 1 → 2,
+because it has no sibling to redistribute into.
+
+### 2.2 A correctness defect the feedback exposed
+
+Checking the existing narration against the instructor's point found a real
+bug. Every insertion and search description was written for the B-tree, but the
+GUI runs the same descriptions in B+Tree mode. A student working in B+Tree mode
+was told that a split "lifts the median out" — which is wrong for a B+Tree leaf,
+where the separator is **copied** upward and the key **stays in the leaf**.
+
+That is precisely the duplicated-key behaviour step 4 of the brief asks us to
+explain, and we were actively teaching the opposite of it.
+
+All insertion and search descriptions now branch on the active structure and,
+where it matters, on whether the node is a leaf. They explain:
+
+- a B+Tree leaf split copies the separator up, so the same key exists in two
+  places at once; an internal split moves the median, as a B-tree does
+- a B+Tree search cannot stop at a match in an internal node, because records
+  live only in leaves
+- range scans follow leaf sibling links in a B+Tree, but must walk up and down
+  through parents in a B-tree
+
+The split description also names the variant in use — one-into-two with a
+promoted median — and notes that a B\*Tree would first try redistribution and
+then split two full nodes into three.
+
+### 2.3 Visualization requirements
+
+Section 7 of `docs/BStarTree_Design.md` specifies what must be *shown*, not just
+said. The requirement we consider most important:
+
+> Redistribution must look different from a split. A split creates a node; a
+> redistribution does not. If redistribution looks like a split, the single most
+> important difference in the structure has not been communicated.
+
+Also specified: showing all three result nodes of a 2 → 3 split together, a
+per-node occupancy indicator so "two-thirds full" is visible rather than merely
+asserted, and drawing the leaf-level sibling chain.
+
+**Honest status:** 2.1 and 2.2 are delivered. 2.3 is specified but not built,
+because the B\*Tree core does not exist yet.
+
+---
+
+## 3. Status against the brief
 
 | Step | Requirement | Status |
-|------|-------------|--------|
-| 1 | B-Tree insertion: step button, description, connector line, explain balance | **Substantially complete** |
-| 2 | B-Tree search: same treatment | **Substantially complete** |
-| 3 | B-Tree deletion: same treatment | **Not started** |
-| 4 | B+Tree insertion/search/deletion, leaf vs non-leaf, duplicated keys | **Not started** |
-| 5 | B\*Tree, same as step 4 | **Not started — no code exists** |
-
-### 2.2 What was inherited
-
-This project extends a codebase from a previous CS 4488 team. The inherited
-system already provided:
-
-- A working **B-Tree core** (`src/BTree-Visualization`) — insert, delete,
-  search, range search and range delete.
-- A working **B+Tree core** (`src/BPlusTree-Visualization`) — insert, delete
-  and search.
-- A **WinForms GUI** (`src/gui`) that renders the tree, with a speed slider, a
-  play/pause control and an existing **Step** button.
-- An **NUnit test suite** of 67 tests.
-- Design diagrams (class, sequence, use case, DFA) under `Diagrams/`, and an
-  algorithm description in `docs/BTreeAlgorithm_Desc.md`.
-
-### 2.3 The key architectural inheritance
-
-The single most important fact about this project is that **the previous team
-already built the mechanism an annotated animation needs.**
-
-The tree algorithms do not run silently and then hand back a result. As they
-execute, they publish a stream of `NodeStatus` events describing each individual
-move — descending into a node, inserting a key, overflowing, splitting,
-promoting a median, creating a new root. These are documented in
-`src/BTree-Visualization/Program.cs`.
-
-That stream is the animation. Our work is therefore mostly **narrating an event
-stream that already exists**, rather than instrumenting the algorithms from
-scratch. This is why steps 1 and 2 moved quickly, and it is the reason the
-remaining steps are tractable within the semester.
+|---|---|---|
+| 1 | B-Tree insertion | **Complete** |
+| 2 | B-Tree search | **Complete** |
+| 3 | B-Tree deletion | **Complete** this period |
+| 4 | B+Tree insertion, search, deletion | **Partial** — deletion narration covers B+Tree; insertion and search now branch correctly; leaf-link drawing outstanding |
+| 5 | B\*Tree | **Designed, not implemented** |
 
 ---
 
-## 3. System architecture
+## 4. Annotation coverage
 
-### 3.1 Layers
+The project's real progress measure: which algorithmic events carry a written
+explanation.
+
+| Operation | Narrated | Note |
+|---|---|---|
+| Insertion | **7 / 7** | |
+| Search | **6 / 6** | |
+| Deletion | **13 / 13** | Completed this period |
+| Other (`UpdateKeyValues`, `NodeDeleted`) | **2 / 2** | |
+| **Total** | **28 / 28** | Every status the GUI handles |
+
+Two gaps named in revision 1 are closed. `NodeStatus.Delete` previously had no
+case in the GUI switch at all — deletion never announced that it had begun — and
+`NodeDeleted` removed a node from the drawing with no explanation. Both now
+narrate.
+
+---
+
+## 5. Architecture change this period
+
+Revision 1 recorded a risk: all narration lived inside one `switch` statement in
+a ~1,450-line `Form1.cs` that three people edit, and deletion, B+Tree and
+B\*Tree work would multiply it.
+
+That is resolved. Narration now lives in **`src/gui/StepDescriptions.cs`**, a
+static class with one method per status. `Form1.ProcessFeedback` holds no
+narration text at all — it updates the drawn model and asks `StepDescriptions`
+for the words. The longest line in `Form1.cs` dropped from 455 characters to
+193.
 
 ```
-┌──────────────────────────────────────────────────────────────┐
-│  Tree cores          src/BTree-Visualization                 │
-│                      src/BPlusTree-Visualization             │
-│  Pure algorithms. No UI dependency. net8.0, cross-platform.  │
-│  Emit NodeStatus events as they execute.                     │
-└────────────────────────────┬─────────────────────────────────┘
-                             │  BufferBlock<(NodeStatus, id, keys, …)>
-                             │  (System.Threading.Tasks.Dataflow)
-                             ▼
-┌──────────────────────────────────────────────────────────────┐
-│  Consumer            Form1.ConsumeOneOutput()                │
-│  Takes exactly ONE event per Step click. This is what makes  │
-│  the animation user-controlled.                              │
-└────────────────────────────┬─────────────────────────────────┘
-                             ▼
-┌──────────────────────────────────────────────────────────────┐
-│  Interpreter         Form1.ProcessFeedback()                 │
-│  switch on NodeStatus →                                      │
-│    • update the GUINode model (nodeDictionary)               │
-│    • mark the node(s) highlighted                            │
-│    • SetStepDescription(...)  ← the written explanation      │
-└────────────────────────────┬─────────────────────────────────┘
-                             ▼
-┌──────────────────────────────────────────────────────────────┐
-│  Render              Form1.panel1_Paint()                    │
-│    • GUITree.DrawTree() draws nodes, recording each node's   │
-│      on-screen rectangle into GUITree.NodeBounds             │
-│    • DrawStepConnector() draws the line from the description │
-│      panel to the highlighted node(s)                        │
-└──────────────────────────────────────────────────────────────┘
+Tree cores  --NodeStatus-->  BufferBlock  --one per Step press-->  Form1
+                                                                     |
+                                      ProcessFeedback ---------------+
+                                        |                   |
+                                        v                   v
+                              StepDescriptions        GUITree + connector
+                              (all narration)         (NodeBounds -> arrow)
 ```
 
-### 3.2 Why the separation matters
+The practical benefit showed up immediately: the B+Tree correctness fix in §2.2
+was a change to one file, and three developers can now add annotation text
+without editing the same lines.
 
-The tree cores have **no reference to the GUI**. They target plain `net8.0` and
-run on any platform; only `src/gui` is Windows-specific. This means the
-algorithms can be unit-tested and run headless on any developer machine and in
-CI, independent of the visualization.
-
-### 3.3 Walkthrough: one insertion step
-
-When a user types a key and presses **Insert**, then repeatedly presses **Step**:
-
-1. A `TreeCommand.Insert` goes into the input buffer.
-2. `BTree.Insert()` begins executing on a background task and emits
-   `NodeStatus.Insert`, then one `ISearching` per node it descends through, then
-   `Inserted` when the key lands in a leaf. If the leaf overflows it emits
-   `Split`, two `SplitResult` events, and either `SplitInsert` (median absorbed
-   by an existing parent) or `NewRoot` followed by `Shift` events.
-3. Each press of **Step** dequeues exactly one of those events.
-4. `ProcessFeedback` updates the drawn model, highlights the node the event
-   concerns, and writes a plain-language explanation into the description panel.
-5. The panel repaints, and a dashed connector is drawn from the description
-   panel to the highlighted node.
-
-The result is that the user advances through the algorithm one move at a time,
-reading what each move does and seeing which node it applies to.
+Updated class and sequence diagrams are in `docs/Architecture_Diagrams.md`,
+written as Mermaid so they diff in version control and render on GitHub.
 
 ---
 
-## 4. Component design
-
-| Component | File(s) | Responsibility |
-|-----------|---------|----------------|
-| `BTree<T>` | `src/BTree-Visualization/Tree.cs` | B-Tree operations; emits `NodeStatus` events |
-| `Node`, `LeafNode`, `NonLeafNode` | `src/BTree-Visualization/` | Node structure, split/merge/redistribute logic |
-| `NodeStatus` | `src/BTree-Visualization/Program.cs` | The event vocabulary — effectively the annotation API |
-| `BPlusTree<T>` and nodes | `src/BPlusTree-Visualization/` | B+Tree operations |
-| `Form1` | `src/gui/Form1.cs` | Event consumption, narration, layout, connector rendering |
-| `GUINode` | `src/gui/GUINode.cs` | One drawn node: keys, geometry, highlight state |
-| `GUITree` | `src/gui/GUITree.cs` | Tree layout and drawing; records `NodeBounds` |
-| `RJButton`, `PopupForm` | `src/gui/` | Inherited custom control and info dialog |
-
-### 4.1 Visual encoding
-
-Node outline colour carries meaning:
-
-| Colour | Meaning |
-|--------|---------|
-| Slate blue | Internal (non-leaf) node |
-| Green | Leaf node |
-| Red | Node the current step is acting on |
-| Blue | Node matched by a search |
-
-Leaf/non-leaf differentiation is therefore already present, which is a partial
-head start on step 4 of the brief.
-
----
-
-## 5. Design decisions
-
-Recorded with rationale, because these are the decisions a reader is most likely
-to question.
-
-### 5.1 Narrate the existing event stream rather than re-instrument
-
-**Decision:** Attach descriptions inside the existing `ProcessFeedback` switch.
-
-**Rationale:** The events already mark exactly the boundaries a student needs to
-see. Re-instrumenting the algorithms would duplicate that work and risk the
-animation drifting out of step with the real code. The granularity of the
-annotation is bounded by the granularity of the event stream, which so far has
-proven fine enough.
-
-### 5.2 One event per Step press
-
-**Decision:** `ConsumeOneOutput()` dequeues a single event per click.
-
-**Rationale:** The brief requires user control over each move up and down the
-tree. Consuming one event per press maps a press directly onto one algorithmic
-move, rather than onto an arbitrary time slice.
-
-### 5.3 Record node rectangles during drawing
-
-**Decision:** `GUITree.DrawTree()` writes each node's on-screen rectangle into a
-`NodeBounds` dictionary, cleared each frame.
-
-**Rationale:** The connector must point at a node's actual screen position,
-which is only known during layout. Recording it as a side effect of drawing
-keeps a single source of truth and avoids recomputing the layout separately.
-
-### 5.4 Aim the connector along the line of sight
-
-**Decision:** `EdgePointToward()` attaches the arrow where the line from the
-node's centre toward the description panel crosses the node's border.
-
-**Rationale:** The original implementation always attached to the node's right
-edge, which pointed sideways at nodes above or below the panel. Using the
-sight-line crossing means the arrow points *at* the node from any direction.
-The geometry was verified against node positions to the right, left, above,
-below and diagonal to the origin, plus the degenerate case where the origin
-coincides with the node centre.
-
-### 5.5 Verify the Windows build in CI
-
-**Decision:** CI builds the full solution on a Windows runner on every push.
-
-**Rationale:** `src/gui` targets `net8.0-windows`. Not every team member
-develops on Windows, so without CI there was no reliable way to confirm the GUI
-still compiled before a snapshot was submitted — which is a Director
-responsibility under the team charter.
-
-### 5.6 Split the test suite
-
-**Decision:** Fast tests run on every push; the full suite runs nightly and on
-demand.
-
-**Rationale:** Measurement showed the full suite takes **21 minutes 48 seconds**,
-and that almost all of it comes from 13 tests (`RangeTests`, two fixtures of
-10,000 keys each, plus `BPlusStressTests`). The remaining **54 tests complete in
-139 milliseconds**. Running the fast set per push gives near-instant feedback;
-the slow set still runs, just not in the edit-compile cycle.
-
----
-
-## 6. Annotation coverage
-
-This is the project's real progress measure: which algorithmic events currently
-carry a written explanation. Measured against `main` at commit `8a5e3b0`.
-
-### 6.1 Insertion — complete (7 of 7)
-
-| Event | Narrated | What the description explains |
-|-------|:--------:|-------------------------------|
-| `Insert` | ✅ | Insertion starts at the root and descends to a leaf |
-| `ISearching` | ✅ | Comparing the key to pick a child pointer |
-| `Inserted` | ✅ | Key placed in sorted position in the leaf |
-| `Split` | ✅ | Overflow breaks the `2t−1` invariant; why we split |
-| `SplitResult` | ✅ | Lower half retained; new sibling takes the upper half |
-| `SplitInsert` | ✅ | Median rises into the parent; may cascade |
-| `NewRoot` | ✅ | Growing a new root is the only way height increases |
-
-### 6.2 Search — complete (6 of 6)
-
-| Event | Narrated |
-|-------|:--------:|
-| `Search`, `SearchRange`, `SSearching`, `Found`, `FoundRange`, `FoundRangeComplete` | ✅ |
-
-### 6.3 Deletion — the main gap (1 of 12)
-
-| Event | Narrated | Note |
-|-------|:--------:|------|
-| `Shift` | ✅ | Added incidentally for root-split re-parenting |
-| `DSearching` | ❌ | Descending to find the key |
-| `Deleted` | ❌ | Key removed from a node |
-| `UnderFlow` | ❌ | Node dropped below `t−1` keys |
-| `Merge`, `MergeParent`, `MergeRoot` | ❌ | Combining nodes; root collapse |
-| `Forfeit` | ❌ | Borrowing from a sibling |
-| `Restoration`, `DeleteRange`, `DeletedRange` | ❌ | Range deletion and repair |
-| `FSearching` | ❌ | Search during forfeit |
-| `Delete` | ❌ | **No case exists in the GUI switch at all** |
-
-Two further statuses, `UpdateKeyValues` and `NodeDeleted`, are handled but not
-narrated. `Rebalanced` has no GUI case.
-
-**Overall: 14 of 27 handled statuses carry a description.**
-
-Deletion is the largest single piece of remaining work, and the hardest —
-it has more distinct states than insertion and search combined, because a
-deletion can under-flow, borrow, merge and collapse the root.
-
----
-
-## 7. Verification
-
-### 7.1 What has been verified
+## 6. Verification
 
 | Check | Result |
-|-------|--------|
-| Tree core builds | Succeeds, 0 warnings |
-| Full test suite | **67 / 67 passing** (21m 48s) |
-| Fast test subset | **54 / 54 passing** (139 ms) |
-| GUI compiles | Succeeds, 0 errors (2 pre-existing nullability warnings) |
-| Connector geometry | Verified against 7 positional cases including the degenerate case |
-| Branch integration | All three members' work merged into `main` without conflict |
+|---|---|
+| Tree cores build | Pass — 0 warnings |
+| GUI compiles | Pass — 0 errors (2 pre-existing warnings) |
+| Fast test subset | Pass — 54 / 54 in ~140 ms |
+| Full suite (previous measurement) | Pass — 67 / 67 in 21m 48s |
+| `ThreadTests` revived | Pass — 3 fixtures, status-ordering DFA |
+| **GUI observed running on Windows** | **Pass — resolved this period** |
 
-### 7.2 What has NOT been verified
+### 6.1 The open risk from revision 1 is closed
 
-**The visualization has not been observed running.** The GUI targets
-`net8.0-windows` and cannot execute on macOS, which is the Director's
-development machine. Every change to date — the insertion narration, the search
-narration and the connector — has been verified by compiler and unit tests only.
+Revision 1 stated plainly that nobody had watched the visualization run. On
+17 September the Producer ran it on Windows, inserted a key, and confirmed the
+tree renders, the narration displays, and the connector points at the correct
+node.
 
-This is stated plainly because it is the most significant open risk in the
-project. Compiling is not the same as rendering correctly, and a demonstration
-is what the client will judge.
+That pass found four defects, which is exactly why it mattered:
 
-**Required action:** a full visual pass on a Windows machine before the next
-client meeting.
+1. Internal node IDs (e.g. "leaf 639252750414334555") appear in student-facing text
+2. A false "Key 0 placed into leaf" message at startup, before any insertion
+3. Missing space after sentence-ending periods
+4. The window title still reads "Form1"
 
-### 7.3 Continuous integration
+**Defect 1 is the serious one.** A 19-digit internal identifier in a sentence
+meant to teach an algorithm is noise, and it appears in most descriptions. It is
+assigned to the Producer for the next period; the refactor in §5 means the fix
+is now confined to one file.
 
-Two workflows in `.github/workflows/`:
+### 6.2 BenchMarkTests: triaged, found broken
 
-- **`build.yml`** — per push and pull request. Builds the whole solution
-  including the GUI on `windows-latest`; runs the fast test subset on
-  `ubuntu-latest`.
-- **`full-tests.yml`** — the complete suite, nightly and on demand. Should be
-  triggered manually before each snapshot upload.
+`BenchMarkTests` was recorded in revision 1 as dormant. It is worse than that —
+**it deadlocks.** `Setup()` builds the tree over an output buffer with
+`BoundedCapacity = 20` and seeds 1,000,000 keys, but starts the consumer that
+drains the buffer only *after* the seeding loop. The tree blocks on a full
+buffer and never returns. Because it happens in `[SetUp]`, it affects every test
+in the fixture regardless of the configured size — which is why the previous
+team had to comment out the fixture attributes and not merely the test cases.
 
----
+Verified by enabling the smallest configuration (degree 3, 1,000 keys): it did
+not complete.
 
-## 8. Building and running
-
-Full instructions are in `docs/DEVELOPMENT.md`. In brief:
-
-```bash
-# Whole solution (Windows)
-dotnet build BTree-Visualization.sln
-
-# Tree cores only (any OS)
-dotnet build src/BTree-Visualization/BTree-Visualization.csproj
-
-# Fast tests
-dotnet test tests/tests.csproj \
-  --filter "FullyQualifiedName!~RangeTests&FullyQualifiedName!~BPlusStressTests"
-```
-
-On macOS or Linux the GUI can be **compile-checked**, though not run:
-
-```bash
-dotnet build "src/gui/B+TreeVisualizationGUI.csproj" -p:EnableWindowsTargeting=true
-```
-
-`global.json` pins the SDK floor to 8.0 with roll-forward, so newer SDKs work.
+The file is kept rather than deleted, because its node-count column is the
+measurement that will show a B\*Tree keeps nodes fuller than a B-tree. The
+diagnosis, a warning against re-enabling it as-is, and what a fix requires are
+recorded in the file header and in `docs/DEVELOPMENT.md`.
 
 ---
 
-## 9. Risks and open issues
+## 7. Risks
 
 | # | Risk | Impact | Mitigation |
-|---|------|--------|------------|
-| 1 | GUI never visually verified | High — a broken demo is a failed client meeting | Windows pass before next client meeting |
-| 2 | `Form1.cs` is a ~1,450-line class; all narration lives in one switch | High — three developers edit the same block; will worsen with deletion, B+Tree and B\*Tree | Extract a `StepNarrator` type before deletion narration is written |
-| 3 | B\*Tree does not exist | High — step 5 is entirely unstarted | Assign an owner and produce a design before week 11 |
-| 4 | `BenchMarkTests` and `ThreadTests` have their `[TestFixture]` attributes commented out | Medium — ~830 lines of dormant tests, including threading coverage of the event pipeline the animation depends on | Triage; do not re-enable blind (`BenchMarkTests` uses 1,000,000 keys) |
-| 5 | `Form1.Designer.cs` has been hand-edited; `btnNext` is initialized twice | Low — confusing, and the visual designer may reshuffle it | Agree whether the description panel is designer- or code-managed |
-| 6 | Repository is hosted under a personal account | Low/administrative | Ensure all members and the instructor have access |
+|---|---|---|---|
+| 1 | B\*Tree core does not exist; step 5 entirely unbuilt | High | Design complete; implementation must start now to fit the schedule |
+| 2 | Node IDs in student-facing text undermine the teaching goal | Medium | Assigned to Producer; now a single-file fix |
+| 3 | `chkBTreeTrue` checkbox cannot express three tree modes, and its name says "B-tree" while checking it selects B+Tree | Medium | Replace with a three-way selector *before* B\*Tree work, as an isolated change |
+| 4 | B+Tree leaf sibling links are not drawn | Medium | Required by step 4; the structure is already modelled |
+| 5 | `BenchMarkTests` deadlocks | Low | Documented and disabled; 4–6 hours to fix when needed |
+| 6 | Three feature branches unmerged at report time | Low | Merge order recorded in §9 |
+| 7 | Repository hosted under a personal account | Low | Instructor access scheduled |
+
+Risk 2 from revision 1 — narration concentrated in one unmaintainable switch —
+is closed.
 
 ---
 
-## 10. Remaining work
+## 8. Remaining work
 
-### Immediate
+**Next period**
 
-1. **Visual verification pass on Windows** — highest priority.
-2. **Extract `StepNarrator`** from `Form1.ProcessFeedback`, mapping
-   `(tree type, NodeStatus, event data)` to description text. Doing this *before*
-   deletion narration avoids refactoring roughly twice the volume later.
-3. **Deletion narration** (step 3) — the 11 outstanding statuses, plus adding a
-   GUI case for `NodeStatus.Delete`.
+1. Replace the two-way tree checkbox with a three-way selector (blocks B\*Tree)
+2. Fix the four defects from the Windows pass, node IDs first
+3. Draw B+Tree leaf sibling links and narrate the duplicated-key point (step 4)
+4. Begin the B\*Tree core: node rules and redistribution before splitting
 
-### Near term
+**Following period**
 
-4. **Step history** — a *Previous* and *Restart* control. The brief emphasises
-   user control, and the ability to step backwards is what makes the
-   visualization genuinely teachable. Requires recording GUI state per step.
-5. **Step counter and pending key** in the description header, e.g.
-   "Step 4 of 11 — inserting 42".
+5. B\*Tree 2 → 3 split and 3 → 2 merge, with narration per §6 of the design
+6. Occupancy indicator on each node, so "two-thirds full" is visible
+7. Step history: Previous and Restart controls
+8. Step counter and pending key in the description header
 
-### Later
+**Opportunistic**
 
-6. **B+Tree annotation** (step 4). The core already works and leaves are already
-   drawn distinctly; what is missing is the leaf-level sibling chain and
-   narration explaining why a key appears in two places.
-7. **B\*Tree** (step 5). Nothing exists. Requires two-thirds-full nodes,
-   redistribution before splitting, and split-into-three.
+9. Fix `BenchMarkTests` and produce the B-tree vs B\*Tree occupancy comparison
 
 ---
 
-## 11. Team contributions this period
+## 9. Contributions and integration
 
-| Member | Contribution |
-|--------|--------------|
-| Pravesh Aryal | Step-through annotation panel and insertion narration; connector line and `NodeBounds` groundwork; solution file tracking |
-| Himanshu Jha | Search narration across all six search statuses; GitHub issues for search and deletion annotation |
-| Saurav Bhusal | CI workflows and Windows build verification; SDK pinning; development guide; connector targeting rewrite; this document |
+| Member | Contribution this period |
+|---|---|
+| Pravesh Aryal | Deletion narration for B-Tree and B+Tree (`StepDescriptions.cs`, 16 methods); revived `ThreadTests` with a status-ordering DFA; Windows visual verification pass and defect report |
+| Himanshu Jha | Search narration (previous period); GitHub issues for search and deletion |
+| Saurav Bhusal | Migrated insertion and search narration into `StepDescriptions` and fixed the B+Tree correctness defect; `NodeDeleted` narration completing 28/28 coverage; B\*Tree design document; updated architecture diagrams; `BenchMarkTests` triage; this document |
 
-All work is integrated into `main` through reviewed pull requests (#3, #4, #5).
+**Integration state at report time.** `main` holds everything through
+pull request #5. Three branches are outstanding and should merge in this order,
+because each builds on the previous:
+
+1. `Pravesh_dev` — deletion narration, creates `StepDescriptions.cs`
+2. `Saurav_dev_oct` — this period's Director work, based on `Pravesh_dev`
+3. `Pravesh_dev_tests` — `ThreadTests` revival, independent of the other two
 
 ---
 
-## 12. Repository layout
+## 10. Document map
 
-```
-BTree-Visualization.sln
-global.json                      SDK floor
-.github/workflows/               CI: build.yml, full-tests.yml
-src/
-  BTree-Visualization/           B-Tree core (net8.0)
-  BPlusTree-Visualization/       B+Tree core (net8.0)
-  gui/                           WinForms GUI (net8.0-windows)
-tests/                           NUnit suite, 67 tests
-docs/
-  Director_Design_Document.md    this document
-  DEVELOPMENT.md                 build/test/CI guide
-  BTreeAlgorithm_Desc.md         inherited algorithm description
-Diagrams/                        inherited class/sequence/use-case/DFA diagrams
-```
+| Document | Contents |
+|---|---|
+| `docs/Director_Design_Document.md` | This document |
+| `docs/BStarTree_Design.md` | B\*Tree specification; variant comparison; narration and visualization requirements |
+| `docs/Architecture_Diagrams.md` | Class and sequence diagrams for the annotation components |
+| `docs/DEVELOPMENT.md` | Build, test and CI instructions; dormant test files |
+| `docs/BTreeAlgorithm_Desc.md` | Inherited description of the B-tree implementation |
+| `Diagrams/` | Inherited class, sequence, use case and DFA diagrams (tree cores) |
