@@ -35,9 +35,9 @@ dotnet build src/BPlusTree-Visualization/BPlusTree-Visualization.csproj
 
 ## Testing
 
-The full suite is 67 tests and takes roughly **22 minutes**. Almost all of that
+The full suite is 70 tests and takes roughly **22 minutes**. Almost all of that
 comes from just 13 tests: `RangeTests` (two fixtures of 10,000 keys each) and
-`BPlusStressTests`. The other 54 tests finish in well under a second, so most of
+`BPlusStressTests`. The other 57 tests finish in well under a second, so most of
 the time you want the fast subset, which is what CI runs on every push:
 
 ```
@@ -45,7 +45,8 @@ dotnet test tests/tests.csproj \
   --filter "FullyQualifiedName!~RangeTests&FullyQualifiedName!~BPlusStressTests"
 ```
 
-Measured: 54 passed in 139 ms, versus 67 passed in 21m 48s for the full run.
+Measured: 57 passed in 628 ms for the fast subset. The full run (measured at
+67 tests, before `ThreadTests` was revived) took 21m 48s.
 
 Full suite, when you need it (before a snapshot upload, for example):
 
@@ -53,7 +54,7 @@ Full suite, when you need it (before a snapshot upload, for example):
 dotnet test tests/tests.csproj
 ```
 
-### Dormant test files
+### Benchmark and threading tests
 
 `BenchMarkTests` (`tests/ScientificMethod.cs`) has its `[TestFixture]`
 attributes commented out and contributes no tests. It is **not merely dormant:
@@ -68,8 +69,14 @@ hang rather than fail. The file is kept because its node-count column is the
 measurement needed to compare B-tree against B*Tree occupancy. The header
 comment in the file records the diagnosis and what a fix requires.
 
-`ThreadTests` (`tests/ThreadTest.cs`) had a similar problem and was reworked
-successfully; see that file for the pattern.
+`ThreadTests` (`tests/ThreadTest.cs`) had a similar shape of problem and was
+reworked successfully — use it as the pattern for fixing `BenchMarkTests`. It
+is active again and runs in the fast subset: it checks that every command's
+status messages arrive in a valid order, against a DFA built from the current
+engine, at degrees 3, 4 and 30, in well under a second.
+
+**If you add or reorder a `NodeStatus` send in the B-Tree engine, update
+`DefineStatusPrecedence` in that file or this test will fail.**
 
 ## Working on macOS or Linux
 
