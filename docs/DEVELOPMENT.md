@@ -47,16 +47,29 @@ dotnet test tests/tests.csproj \
 
 Measured: 54 passed in 139 ms, versus 67 passed in 21m 48s for the full run.
 
-Note that `BenchMarkTests` (`ScientificMethod.cs`) and `ThreadTests`
-(`ThreadTest.cs`) have their `[TestFixture]` attributes commented out, so they
-currently contribute no tests at all. Don't bother excluding them — and be aware
-those files are effectively dormant if you were counting on their coverage.
-
 Full suite, when you need it (before a snapshot upload, for example):
 
 ```
 dotnet test tests/tests.csproj
 ```
+
+### Dormant test files
+
+`BenchMarkTests` (`tests/ScientificMethod.cs`) has its `[TestFixture]`
+attributes commented out and contributes no tests. It is **not merely dormant:
+it deadlocks**. `Setup()` builds the tree over an output buffer with
+`BoundedCapacity = 20` and seeds 1,000,000 keys, but only starts the consumer
+that drains that buffer *after* the seeding loop — so the tree blocks on a full
+buffer and never returns. Because this happens in `[SetUp]`, it affects every
+test in the fixture regardless of `[TestCase]` size.
+
+**Do not re-enable those attributes without fixing that first** — the suite will
+hang rather than fail. The file is kept because its node-count column is the
+measurement needed to compare B-tree against B*Tree occupancy. The header
+comment in the file records the diagnosis and what a fix requires.
+
+`ThreadTests` (`tests/ThreadTest.cs`) had a similar problem and was reworked
+successfully; see that file for the pattern.
 
 ## Working on macOS or Linux
 
