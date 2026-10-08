@@ -9,9 +9,38 @@ using System.Threading.Tasks.Dataflow;
 namespace Science
 {
   /// <summary>
-  /// Tests for CHEM 1100 Scientific Method Project 
+  /// Performance measurements for the B-tree engine: wall-clock time, memory,
+  /// key count and node count for insertion, deletion and search. Written as
+  /// CSV to the console. Originally for a CHEM 1100 scientific-method project.
   /// </summary>
-  /// <remarks>Author: Tristan Anderson</remarks>
+  /// <remarks>
+  /// Author: Tristan Anderson.
+  ///
+  /// DISABLED - DEADLOCKS. Triaged 8 October 2026 (Director). These are kept
+  /// rather than deleted because the node-count column is the measurement we
+  /// need to show that a B*Tree keeps nodes fuller than a B-tree. But they do
+  /// not currently run, and re-enabling the [TestFixture] attributes without
+  /// fixing the cause below will hang the test suite rather than fail it.
+  ///
+  /// Cause: in Setup(), the tree is constructed over an output BufferBlock
+  /// with BoundedCapacity = 20, then 1,000,000 keys are inserted in a loop -
+  /// but _Consumer, the task that drains that buffer, is only started AFTER
+  /// the loop. Once ~20 status messages are queued, Insert blocks on a full
+  /// buffer and nothing ever drains it. The deadlock happens in [SetUp], so
+  /// it occurs for every test in the fixture regardless of the [TestCase]
+  /// size, which is why the fixture attributes had to be commented out and
+  /// not merely the test cases.
+  ///
+  /// To revive: start _Consumer before the seeding loop, and drive the
+  /// seeding through _InputBuffer the way the test bodies do rather than
+  /// calling _Tree.Insert directly. Also make _NumberOfKeys proportional to
+  /// the [TestCase] size instead of a fixed 1,000,000, so a small benchmark
+  /// does not seed a million keys first. ThreadTests had the same shape of
+  /// problem and was reworked successfully in the same period - see
+  /// tests/ThreadTest.cs for the pattern.
+  ///
+  /// Estimated effort: 4-6 hours. Tracked for the B*Tree comparison work.
+  /// </remarks>
   // [TestFixture(3)]
   // [TestFixture(30)]
   // [TestFixture(300)]

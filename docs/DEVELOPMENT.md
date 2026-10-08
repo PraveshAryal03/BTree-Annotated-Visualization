@@ -48,19 +48,35 @@ dotnet test tests/tests.csproj \
 Measured: 57 passed in 628 ms for the fast subset. The full run (measured at
 67 tests, before `ThreadTests` was revived) took 21m 48s.
 
-Note that `BenchMarkTests` (`ScientificMethod.cs`) has its `[TestFixture]`
-attribute commented out, so it currently contributes no tests at all — don't
-count on its coverage. `ThreadTests` (`ThreadTest.cs`) is active again: it
-checks that every command's status messages arrive in a valid order (a DFA
-built from the current engine), at degrees 3, 4 and 30, in well under a second.
-If you add or reorder a `NodeStatus` send in the B-Tree engine, update
-`DefineStatusPrecedence` in that file or this test will fail.
-
 Full suite, when you need it (before a snapshot upload, for example):
 
 ```
 dotnet test tests/tests.csproj
 ```
+
+### Benchmark and threading tests
+
+`BenchMarkTests` (`tests/ScientificMethod.cs`) has its `[TestFixture]`
+attributes commented out and contributes no tests. It is **not merely dormant:
+it deadlocks**. `Setup()` builds the tree over an output buffer with
+`BoundedCapacity = 20` and seeds 1,000,000 keys, but only starts the consumer
+that drains that buffer *after* the seeding loop — so the tree blocks on a full
+buffer and never returns. Because this happens in `[SetUp]`, it affects every
+test in the fixture regardless of `[TestCase]` size.
+
+**Do not re-enable those attributes without fixing that first** — the suite will
+hang rather than fail. The file is kept because its node-count column is the
+measurement needed to compare B-tree against B*Tree occupancy. The header
+comment in the file records the diagnosis and what a fix requires.
+
+`ThreadTests` (`tests/ThreadTest.cs`) had a similar shape of problem and was
+reworked successfully — use it as the pattern for fixing `BenchMarkTests`. It
+is active again and runs in the fast subset: it checks that every command's
+status messages arrive in a valid order, against a DFA built from the current
+engine, at degrees 3, 4 and 30, in well under a second.
+
+**If you add or reorder a `NodeStatus` send in the B-Tree engine, update
+`DefineStatusPrecedence` in that file or this test will fail.**
 
 ## Working on macOS or Linux
 
