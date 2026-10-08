@@ -1,0 +1,259 @@
+# B*Tree Design
+
+**Project:** Detailed Annotated B-Tree, B+Tree and B\*Tree Animations
+**Course:** CS 4488, Fall 2026 — Team 3
+**Author:** Saurav Bhusal (Director)
+**Date:** 8 October 2026
+**Status:** Design — no implementation yet
+
+---
+
+## 1. Why this document exists
+
+Step 5 of the project brief asks for annotated animations of the B\*Tree. No
+B\*Tree code exists in the repository, so this document specifies the structure
+before anyone writes it.
+
+It also answers the instructor's feedback on the first Director report:
+
+> There are various variations of the B+tree and b\*tree, in particular under
+> what circumstances nodes are split and combined and whether 1 node is split
+> into 2 or if 2 nodes are split into three or whether 2 nodes are combined
+> into 1 or 3 into 2. Those details need to be explained to the user and
+> ideally visualized.
+
+That feedback is the organising principle here. Section 4 states exactly which
+variant each structure uses, section 5 specifies the rules we are implementing,
+and sections 6–7 specify what the student must be *told* and *shown* at each
+step — because under this brief, an unexplained rule is an unmet requirement.
+
+---
+
+## 2. Notation
+
+Two conventions appear in the literature and mixing them causes errors.
+
+| Convention | Meaning | Used by |
+|---|---|---|
+| **Minimum degree `t`** | A node holds `t-1` to `2t-1` keys | CLRS; the existing B-tree code and `BTreeAlgorithm_Desc.md` |
+| **Order `m`** | A node holds at most `m-1` keys and `m` children | Knuth; most B\*Tree literature |
+
+They relate as `m = 2t`. The existing codebase uses **`t`**. B\*Tree occupancy
+rules divide into thirds, which `t` expresses badly, so **this document uses
+order `m`** and converts where it touches existing code. Every formula below
+states which convention it is in.
+
+---
+
+## 3. The point of a B\*Tree
+
+A B-tree guarantees that every non-root node is at least **half** full. In the
+worst case half of the allocated space holds nothing, the tree is taller than
+it needs to be, and every search pays for that extra height in disk reads.
+
+A B\*Tree raises the guarantee to **two-thirds** full. It buys that with more
+work on overflow: rather than splitting a full node immediately, it first tries
+to push keys sideways into a sibling that has room. Splitting is the fallback,
+not the first move.
+
+The measurable consequence is fewer nodes for the same number of keys. The
+revived `BenchMarkTests` harness in `tests/ScientificMethod.cs` already reports
+a node-count column, which is the metric that will demonstrate this once the
+B\*Tree exists.
+
+---
+
+## 4. Which variant each structure uses
+
+This table is the direct answer to the instructor's question, and its content
+must also reach the student on screen.
+
+| | **B-tree** | **B+Tree** | **B\*Tree** |
+|---|---|---|---|
+| Where records live | Any node, any level | Leaves only | Leaves only (B+ layout) |
+| Min occupancy (non-root) | ~1/2 | ~1/2 | **~2/3** |
+| First response to overflow | Split immediately | Split immediately | **Redistribute into a sibling** |
+| Split shape | **1 → 2** | **1 → 2** | **2 → 3** (1 → 2 only at the root) |
+| Key promoted on split | Median **moves** up | Leaf: separator **copied** up; internal: **moves** up | Separators **copied** up at leaf level |
+| First response to underflow | Borrow from sibling | Borrow from sibling | Borrow from sibling |
+| Merge shape | **2 → 1** | **2 → 1** | **3 → 2** |
+| Leaf-to-leaf links | No | Yes | Yes |
+| A key can appear twice | No | **Yes** — leaf record + internal separator copy | **Yes** |
+
+Two rows deserve emphasis because they are the ones students get wrong:
+
+- **1 → 2 versus 2 → 3.** A B-tree and a B+Tree split one overfull node into
+  two half-full ones. A B\*Tree takes the overfull node *and a full sibling* —
+  two nodes holding `2(m-1)` keys between them — and redistributes them plus
+  one parent separator across *three* nodes, each left about two-thirds full.
+- **2 → 1 versus 3 → 2.** A B-tree merges an underfull node with one sibling
+  into a single node. A B\*Tree cannot: merging two ~2/3-full nodes would
+  overflow. It instead takes three adjacent nodes and redistributes them into
+  two.
+
+---
+
+## 5. Rules we are implementing
+
+We implement **Knuth's B\*Tree**, with the B+Tree data layout (records in
+leaves, linked leaves). Stating this explicitly matters: "B\*Tree" in the wild
+sometimes means only "B-tree with 2/3 occupancy" without the 2→3 split, and
+sometimes refers to the unrelated Apple HFS+ node format.
+
+### 5.1 Invariants
+
+For order `m`, every node other than the root:
+
+```
+children:  ceil((2m - 1) / 3)  <=  c  <=  m
+keys:      c - 1
+```
+
+The root is exempt and holds `2 <= c <= m` children once the tree is non-empty.
+
+For `m = 5`: non-root nodes hold 3 to 5 children, i.e. 2 to 4 keys.
+
+### 5.2 Insertion
+
+1. Descend from the root to the target leaf, as in a B+Tree.
+2. Insert the key in sorted position.
+3. If the leaf is **not** overfull, stop.
+4. If it is overfull:
+   a. **Try redistribution.** Look at an adjacent sibling (left first, then
+      right). If that sibling has room, move keys across until the two are
+      evenly loaded, and update the separator in the parent. **No split, no new
+      node, and the tree does not grow.** This is the step that has no
+      counterpart in a B-tree.
+   b. **Otherwise split two into three.** The overfull node and its full
+      sibling hold `2(m-1)` keys; together with the separator between them that
+      is `2m - 1` keys. Allocate one new node and distribute those keys across
+      the three nodes, leaving two separators in the parent. Each of the three
+      ends roughly `(2m-2)/3` keys — about two-thirds full.
+   c. The parent gained one child. If the parent is now overfull, repeat from
+      (a) one level up.
+5. **Root special case.** The root has no sibling, so redistribution and a 2→3
+   split are both impossible. The root splits **1 → 2** exactly as in a B-tree,
+   and the tree gains one level. This is the only way a B\*Tree gets taller.
+
+### 5.3 Deletion
+
+1. Descend to the leaf and remove the key.
+2. If the node still meets the minimum, stop.
+3. If it is underfull:
+   a. **Try borrowing** from an adjacent sibling that is above minimum, rotating
+      through the parent separator. Same as a B-tree.
+   b. **Otherwise merge three into two.** Take the underfull node and two
+      adjacent siblings — or one sibling where the node is at the end of the
+      parent — along with their separators, and redistribute across two nodes.
+      One node is freed and the parent loses one child.
+   c. If the parent is now underfull, repeat one level up.
+4. **Root special case.** If the root ends with a single child, that child
+   becomes the new root and the tree loses a level.
+
+---
+
+## 6. What the student must be told
+
+The brief requires an extensive written description at every step, and the
+instructor's feedback requires that the split/merge variants specifically be
+explained. The following statuses therefore need narration. This table is the
+specification for the `StepDescriptions` methods that will be written.
+
+| Status | The description must make clear |
+|---|---|
+| `BStarInsert` | B\*Tree keeps nodes 2/3 full, not 1/2, and will try to avoid splitting |
+| `BStarRedistribute` | **No split happened.** Keys moved sideways into a sibling with room; the parent separator was updated; no node was created and the tree did not grow. This is the B\*Tree's defining move |
+| `BStarSplitTwoToThree` | The sibling was also full, so redistribution failed. Two full nodes plus one parent separator — `2m-1` keys — are being spread over **three** nodes. Contrast explicitly with the B-tree's 1→2 split |
+| `BStarSplitResult` | Each of the three nodes is now ~2/3 full; two separators now sit in the parent |
+| `BStarRootSplit` | The root has no sibling, so it splits 1→2 like a B-tree. Only way the tree gains height |
+| `BStarUnderFlow` | Node fell below `ceil((2m-1)/3)` children; borrowing is tried first |
+| `BStarMergeThreeToTwo` | Two nodes cannot merge into one without overflowing, because each is already ~2/3 full. Three nodes collapse into two instead |
+| `BStarRootShrink` | Root left with one child; that child becomes the root |
+
+Each description should name the alternative the *other* structures would have
+taken, since the instructor's concern is that students understand these are
+variants rather than the single way a tree behaves.
+
+---
+
+## 7. What the student must be shown
+
+"Ideally visualized" is the instructor's phrasing; these are the visual
+requirements that follow from it.
+
+1. **Redistribution must look different from a split.** A split creates a node;
+   a redistribution does not. Animate keys sliding from the full node through
+   the parent separator into the sibling, with all three highlighted and no new
+   node appearing. If redistribution looks like a split, the single most
+   important difference in the structure has not been communicated.
+2. **A 2→3 split must show all three result nodes at once**, with the two
+   source nodes highlighted in one colour before the step and the three results
+   in another after it. The existing connector supports multiple targets, so
+   this is a matter of passing three node IDs.
+3. **Occupancy should be visible.** A small fill indicator on each node — keys
+   held against capacity — makes "two-thirds full" something the student can
+   see rather than read. This is what distinguishes the B\*Tree animation from
+   the B-tree one at a glance.
+4. **Leaf sibling links must be drawn**, as for the B+Tree, since a B\*Tree in
+   this design uses the B+ layout.
+5. **A side-by-side or before/after comparison** of the same insertion sequence
+   into a B-tree and a B\*Tree would make the occupancy argument concrete. Worth
+   doing if time allows; not required by the brief.
+
+---
+
+## 8. Fitting the existing architecture
+
+The project's annotation pipeline is driven by `NodeStatus` events emitted from
+the tree cores (see `src/BTree-Visualization/Program.cs`). A B\*Tree therefore
+does not need new GUI machinery — it needs new statuses and a new core.
+
+**Planned shape:**
+
+```
+src/BStarTree-Visualization/        new project, net8.0, mirrors the others
+  BStarTree.cs                      Insert / Delete / Search, emits NodeStatus
+  BStarNode.cs                      shared node behaviour, 2/3 occupancy rules
+  BStarLeafNode.cs                  records + sibling links
+  BStarNonLeafNode.cs               routing, redistribution, 2->3 split, 3->2 merge
+```
+
+**Changes outside that project:**
+
+- `NodeStatus`: add the eight values in section 6. They must be added to the
+  enum in the shared `Program.cs` so the GUI switch can handle them.
+- `Form1.ProcessFeedback`: one case per new status, each delegating to
+  `StepDescriptions` — no narration text in `Form1` itself.
+- `StepDescriptions`: eight new methods per section 6.
+- GUI: a third tree mode. The current `chkBTreeTrue` checkbox is already a
+  poor fit for two modes — its name says "B-tree" but checking it selects
+  B+Tree — and it cannot express three. Replace it with a three-way selector
+  before this work starts.
+
+**Reusable as-is:** the step button and one-event-per-press consumption, the
+description panel, the connector line, `GUINode`/`GUITree` layout and drawing.
+
+---
+
+## 9. Test plan
+
+| Test | Asserts |
+|---|---|
+| Invariant check after every insert | Every non-root node has `ceil((2m-1)/3)` to `m` children |
+| Invariant check after every delete | As above; root has `>= 2` children unless it is a leaf |
+| Redistribution preferred over split | Inserting into a full node with a non-full sibling creates **no** new node |
+| 2→3 split occurs | Inserting into a full node whose sibling is also full increases node count by exactly one and leaves three nodes ~2/3 full |
+| 3→2 merge occurs | Deleting to underflow with minimal siblings decreases node count by exactly one |
+| Occupancy benchmark | For the same key sequence, B\*Tree node count is lower than B-tree node count — via `BenchMarkTests` |
+| Status ordering | Emitted `NodeStatus` sequences are valid, mirroring the DFA approach in `ThreadTests` |
+
+---
+
+## 10. Risks
+
+| Risk | Note |
+|---|---|
+| 3→2 merge is the hardest case | Index arithmetic across three nodes and two separators, with end-of-parent edge cases. Budget more time than the 2→3 split |
+| Scope | Three operations × full narration, on top of a core that does not exist. If the schedule slips, insertion and search are worth more than deletion for the brief's teaching goal |
+| Terminology drift | The `t` vs `m` conventions must not be mixed inside the new code. The new project should use `m` throughout and convert only at the GUI boundary |
+| Three-way mode selector | A GUI change that touches the file everyone edits. Do it early, as a small isolated change, rather than as part of the B\*Tree merge |
