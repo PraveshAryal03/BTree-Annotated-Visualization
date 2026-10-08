@@ -201,7 +201,7 @@ namespace B_TreeVisualizationGUI
           {
             lblCurrentProcess.Text = $"Starting Insert process for {feedback.keys[0]}";
             _activeKey = (feedback.keys != null && feedback.keys.Length > 0) ? feedback.keys[0] : _activeKey;
-            SetStepDescription($"Starting insertion of key {_activeKey}.\n\nEvery B-tree insertion begins at the root and walks down to a leaf, because all real data lives in the leaves and every leaf must sit at the same depth. As we descend we compare {_activeKey} against the keys in each node to choose which child pointer to follow.");
+            SetStepDescription(StepDescriptions.InsertStart(_activeKey, IsBPlusMode));
             break;
           }
         case NodeStatus.ISearching:
@@ -213,15 +213,13 @@ namespace B_TreeVisualizationGUI
               SetHighlightedLine(feedback.id); // Highlights node for animations
               UpdateVisuals(); // Update the panel to show changes
             }
-            SetStepDescription($"Descending into node {feedback.id}.\n\nWe scan this node's keys to decide where key {_activeKey} belongs. If this node is a leaf, this is where the key will go. If it is an internal node, we follow the correct child pointer downward. Note that we never drop the key into an internal node during the descent; insertion always lands in a leaf.");
+            SetStepDescription(StepDescriptions.ISearching(feedback.id, _activeKey, IsBPlusMode));
             break;
           }
         case NodeStatus.Inserted:
           {
             lblCurrentProcess.Text = "Inserting key";
             Debug.WriteLine($"Creating or updating GUINode. ID={feedback.id}, Keys={String.Join(", ", feedback.keys)}");
-            string kInserted = FormatKeys(feedback.keys, feedback.numKeys);
-            string insertedText = $"Key {_activeKey} placed into leaf {feedback.id}.\n\nThe leaf now holds {feedback.numKeys} key(s): [{kInserted}]. Keys inside a node are kept in sorted order, so the new key is slid into its correct position rather than appended.";
             bool createdFirstNode = false;
             if (nodeDictionary.TryGetValue(feedback.id, out GUINode? node) && node != null)
             {
@@ -240,9 +238,7 @@ namespace B_TreeVisualizationGUI
               node = new GUINode(feedback.id, feedback.keys, true, isRoot, 0, 1);
               nodeDictionary[feedback.id] = node;
             }
-            if (createdFirstNode)
-              insertedText += "\n\nThis is the tree's very first node, so it also becomes the root.";
-            SetStepDescription(insertedText);
+            SetStepDescription(StepDescriptions.Inserted(feedback.id, _activeKey, feedback.keys, feedback.numKeys, createdFirstNode, IsBPlusMode));
             if (chkDebugMode.Checked == true) ShowNodesMessageBox();
             SetHighlightedNode(feedback.id); // Highlights node for animations
             UpdateVisuals(); // Update the panel to show changes
@@ -259,7 +255,7 @@ namespace B_TreeVisualizationGUI
               node.Keys = feedback.keys;
               node.UpdateNodeWidth();
             }
-            SetStepDescription($"The promoted key rises into parent node {feedback.id}.\n\nThe parent now holds {feedback.numKeys} key(s): [{FormatKeys(feedback.keys, feedback.numKeys)}]. It gains one key and one child pointer. If this pushes the parent past its own limit, the parent will split too, and this can cascade upward all the way to the root.");
+            SetStepDescription(StepDescriptions.SplitInsert(feedback.id, feedback.keys, feedback.numKeys, IsBPlusMode));
             SetHighlightedNode(feedback.id); // Highlights node for animations
             UpdateVisuals(); // Update the panel to show changes
             break;
@@ -275,7 +271,7 @@ namespace B_TreeVisualizationGUI
             nodeDictionary[feedback.id] = new GUINode(feedback.id, feedback.keys, isLeaf, isRoot, rootHeight, feedback.numKeys);
             if (oldRoot != null)
               oldRoot.IsRoot = false; // Update the old root to not say it's a root anymore
-            SetStepDescription($"The split reached the root, so a new root node {feedback.id} is created holding just the promoted median: [{FormatKeys(feedback.keys, feedback.numKeys)}].\n\nGrowing a new root is the ONLY way a B-tree gains height, and because it happens at the very top, all leaves still end up the same distance from the root. The tree just got one level taller while staying perfectly balanced.");
+            SetStepDescription(StepDescriptions.NewRoot(feedback.id, feedback.keys, feedback.numKeys, IsBPlusMode));
             if (chkDebugMode.Checked == true) ShowNodesMessageBox();
             SetHighlightedNode(feedback.id); // Highlights node for animations
             UpdateVisuals(); // Update the panel to show changes
@@ -289,7 +285,8 @@ namespace B_TreeVisualizationGUI
             {
               oldRoot = nodeDictionary[feedback.id]; // Update oldRoot global
             }
-            SetStepDescription($"Node {feedback.id} has overflowed.\n\nIt now holds more than the maximum a node may contain (2t - 1 keys for minimum degree t), which breaks the B-tree invariant. To repair it we split the node into two and push its middle (median) key up into the parent. Splitting instead of letting a node grow without bound is exactly what keeps every root-to-leaf path the same length, which is what 'balanced' means for a B-tree.");
+            bool splitNodeIsLeaf = nodeDictionary.TryGetValue(feedback.id, out GUINode? splitNode) && splitNode.IsLeaf;
+            SetStepDescription(StepDescriptions.Split(feedback.id, splitNodeIsLeaf, IsBPlusMode));
             break;
           }
         case NodeStatus.SplitResult:
@@ -304,7 +301,7 @@ namespace B_TreeVisualizationGUI
                 node.Keys = feedback.keys;
                 node.NumKeys = feedback.numKeys;
                 node.UpdateNodeWidth();
-                SetStepDescription($"The overflowing node {feedback.id} keeps the lower half of its keys: [{FormatKeys(feedback.keys, feedback.numKeys)}] ({feedback.numKeys} keys).\n\nThe median has been lifted out to act as a separator in the parent, and the upper half of the keys moves into a brand-new sibling node.");
+                SetStepDescription(StepDescriptions.SplitResultLower(feedback.id, feedback.keys, feedback.numKeys, node.IsLeaf, IsBPlusMode));
               }
             }
             else
@@ -324,7 +321,7 @@ namespace B_TreeVisualizationGUI
                 nodeDictionary[lastHighlightedID].nodeHighlighted = false;
                 nodeDictionary[lastHighlightedID].lineHighlighted = false;
               }
-              SetStepDescription($"A new sibling node {feedback.id} is created for the upper half of the keys: [{FormatKeys(feedback.keys, feedback.numKeys)}] ({feedback.numKeys} keys).\n\nBoth halves remain valid B-tree nodes, each with at least t - 1 keys, so the invariant holds on both sides of the split.");
+              SetStepDescription(StepDescriptions.SplitResultSibling(feedback.id, feedback.keys, feedback.numKeys, isLeaf, IsBPlusMode));
             }
             if (chkDebugMode.Checked == true) ShowNodesMessageBox();
             SetHighlightedNode(feedback.id); // Highlights node for animations
@@ -672,7 +669,7 @@ namespace B_TreeVisualizationGUI
                                 SetHighlightedLine(feedback.altID, altShiftHighlightID); // Highlights node for animations
                             }
                             lblCurrentProcess.Text = $"Moving {feedback.altID} to new parent.";
-                            SetStepDescription($"Re-attaching child node {feedback.altID} under its new parent {feedback.id}.\n\nAfter the root split, the two halves of the old node become children of the new root, so their parent links are updated here.");
+                            SetStepDescription(StepDescriptions.ShiftChild(feedback.altID, feedback.id));
                             node.IsLeaf = false;
                             altShiftHighlightID = feedback.altID;
                             UpdateVisuals(); // Update the panel to show changes
@@ -686,7 +683,7 @@ namespace B_TreeVisualizationGUI
                 case NodeStatus.Search:
                     {
                         lblCurrentProcess.Text = $"Starting Search process for {feedback.keys[0]}";
-                        SetStepDescription($"Looking for key {feedback.keys[0]}.\n\nWe always start at the top (the root) and work our way down. At each node we check the keys to decide which path to take. We keep going down until we find it or run out of nodes.");
+                        SetStepDescription(StepDescriptions.SearchStart(feedback.keys[0], IsBPlusMode));
                         break;
                     }
                 case NodeStatus.SearchRange:
@@ -700,7 +697,7 @@ namespace B_TreeVisualizationGUI
                         lblCurrentProcess.Text += ".";
                         string rangeStart = feedback.keys.Length > 0 ? feedback.keys[0].ToString() : "?";
                         string rangeEnd = feedback.keys.Length == 2 ? feedback.keys[1].ToString() : rangeStart;
-                        SetStepDescription($"Looking for all keys between {rangeStart} and {rangeEnd}.\n\nWe go down to the first matching key, then scan across the bottom of the tree collecting every key that fits in the range.");
+                        SetStepDescription(StepDescriptions.SearchRangeStart(rangeStart, rangeEnd, IsBPlusMode));
                         break;
                     }
                 case NodeStatus.SSearching:
@@ -709,7 +706,7 @@ namespace B_TreeVisualizationGUI
                         SetHighlightedNode(feedback.id);
                         SetHighlightedLine(feedback.id);
                         UpdateVisuals();
-                        SetStepDescription($"Checking node {feedback.id}.\n\nWe look at the keys here one by one. If our key is smaller than what we see, we go down that path. If we reach the bottom and still haven't found it, the key is not in the tree.");
+                        SetStepDescription(StepDescriptions.SSearching(feedback.id, IsBPlusMode));
                         break;
                     }
                 case NodeStatus.Found:
@@ -725,12 +722,12 @@ namespace B_TreeVisualizationGUI
                                 Debug.WriteLine($"Node ID={feedback.id} has been highlighted.");
                             }
                             UpdateVisuals();
-                            SetStepDescription($"Found it! The key is in node {feedback.id}.\n\nSearch is done. Because every node keeps its keys in order, we only had to check a small number of nodes to get here.");
+                            SetStepDescription(StepDescriptions.Found(feedback.id, IsBPlusMode));
                         }
                         else
                         {
                             lblCurrentProcess.Text = "Key not found.";
-                            SetStepDescription($"Key not found.\n\nWe reached the bottom of the tree with no match. The key simply is not in here — there is nowhere else it could be hiding.");
+                            SetStepDescription(StepDescriptions.NotFound(IsBPlusMode));
                         }
                         break;
                     }
@@ -745,14 +742,14 @@ namespace B_TreeVisualizationGUI
                         }
                         SetHighlightedNode(feedback.id);
                         UpdateVisuals();
-                        SetStepDescription($"Picked up keys [{string.Join(", ", feedback.keys.Take(feedback.numKeys))}] from node {feedback.id}.\n\nWe grab every matching key from this node and keep moving right until we pass the end of the range.");
+                        SetStepDescription(StepDescriptions.FoundRange(feedback.id, string.Join(", ", feedback.keys.Take(feedback.numKeys)), IsBPlusMode));
                         break;
                     }
                 case NodeStatus.FoundRangeComplete:
                     {
                         lblCurrentProcess.Text = "Listing all entries found.\nThe aggregate of all found range statuses." +
                           $"\n{string.Join(", ", feedback.keys)}";
-                        SetStepDescription($"Done! All matching keys: [{string.Join(", ", feedback.keys)}].\n\nWe scanned across the bottom of the tree and collected everything in the range. The results are already in order — no extra sorting needed.");
+                        SetStepDescription(StepDescriptions.FoundRangeComplete(string.Join(", ", feedback.keys), IsBPlusMode));
                         break;
                     }
                 case NodeStatus.NodeDeleted:

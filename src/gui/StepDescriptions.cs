@@ -262,5 +262,273 @@ namespace B_TreeVisualizationGUI
         "key) is tried before merging because it fixes the underflow while " +
         "moving only one key, rather than combining two nodes into one." + suffix;
     }
+
+    // ---------------------------------------------------------------
+    // Insertion
+    // ---------------------------------------------------------------
+
+    /// <summary>Fires once at the start of an insert.</summary>
+    internal static string InsertStart(int key, bool isBPlus)
+    {
+      if (isBPlus)
+      {
+        return $"Starting insertion of key {key}.\n\n" +
+          "In a B+Tree every record lives in a leaf, and the internal nodes " +
+          "hold only routing copies. So insertion always begins at the root " +
+          $"and walks down to a leaf, comparing {key} against each node's " +
+          "keys to pick a child pointer. All leaves sit at the same depth, " +
+          "and the insert must not change that.";
+      }
+      return $"Starting insertion of key {key}.\n\n" +
+        "Every B-tree insertion begins at the root and walks down to a " +
+        "leaf, because a new key is always first placed in a leaf and every " +
+        $"leaf must sit at the same depth. As we descend we compare {key} " +
+        "against the keys in each node to choose which child pointer to follow.";
+    }
+
+    /// <summary>Fires for each node visited on the way down to the target leaf.</summary>
+    internal static string ISearching(long nodeId, int key, bool isBPlus)
+    {
+      if (isBPlus)
+      {
+        return $"Descending into node {nodeId}.\n\n" +
+          $"We compare key {key} against this node's keys to choose a child " +
+          "pointer. If this node is internal, its keys are only signposts — " +
+          "a copy of a key that really lives further down — so we never stop " +
+          "here. The insert only finishes when we reach a leaf.";
+      }
+      return $"Descending into node {nodeId}.\n\n" +
+        $"We scan this node's keys to decide where key {key} belongs. If " +
+        "this node is a leaf, this is where the key will go. If it is an " +
+        "internal node, we follow the correct child pointer downward. Note " +
+        "that we never drop the key into an internal node during the " +
+        "descent; insertion always lands in a leaf.";
+    }
+
+    /// <summary>Fires once the key has been placed into its leaf.</summary>
+    internal static string Inserted(long nodeId, int key, int[] keys, int numKeys, bool isFirstNode, bool isBPlus)
+    {
+      string kLeaf = Form1.FormatKeys(keys, numKeys);
+      string text = $"Key {key} placed into leaf {nodeId}.\n\n" +
+        $"The leaf now holds {numKeys} key(s): [{kLeaf}]. Keys inside a node " +
+        "are kept in sorted order, so the new key is slid into its correct " +
+        "position rather than appended.";
+      if (isBPlus)
+      {
+        text += " In a B+Tree this leaf is where the actual record lives; " +
+          "any copy of this key that later appears in an internal node is " +
+          "only a separator pointing back down here.";
+      }
+      if (isFirstNode)
+        text += "\n\nThis is the tree's very first node, so it also becomes the root.";
+      return text;
+    }
+
+    /// <summary>Fires when a node has exceeded 2t - 1 keys and must be split.</summary>
+    internal static string Split(long nodeId, bool isLeaf, bool isBPlus)
+    {
+      string head = $"Node {nodeId} has overflowed.\n\n" +
+        "It now holds more than the maximum a node may contain (2t - 1 keys " +
+        "for minimum degree t), which breaks the tree's invariant. ";
+
+      string repair;
+      if (isBPlus && isLeaf)
+      {
+        repair = "To repair it we split this leaf into TWO leaves and copy " +
+          "the first key of the new right-hand leaf up into the parent as a " +
+          "separator. Note the word copy: in a B+Tree leaf split the " +
+          "separator key stays in the leaf as well, which is why the same " +
+          "key can appear in two places in the tree at once.";
+      }
+      else if (isBPlus)
+      {
+        repair = "This is an internal node, so we split it into TWO and move " +
+          "its middle (median) key up into the parent. Unlike a leaf split, " +
+          "the median is moved rather than copied — internal nodes only " +
+          "route, so no record is lost by removing it here.";
+      }
+      else
+      {
+        repair = "To repair it we split the node into TWO and push its " +
+          "middle (median) key up into the parent. The median moves out of " +
+          "this node entirely; in a B-tree each key is stored exactly once.";
+      }
+
+      return head + repair +
+        "\n\nSplitting instead of letting a node grow without bound is " +
+        "exactly what keeps every root-to-leaf path the same length, which " +
+        "is what 'balanced' means here.\n\nThis implementation uses the " +
+        "classic one-into-two split. B*Trees instead try to redistribute " +
+        "keys into a sibling first and only split two full nodes into three " +
+        "when that fails, which keeps nodes fuller.";
+    }
+
+    /// <summary>Fires for the original node after a split: it keeps the lower half.</summary>
+    internal static string SplitResultLower(long nodeId, int[] keys, int numKeys, bool isLeaf, bool isBPlus)
+    {
+      string kNode = Form1.FormatKeys(keys, numKeys);
+      string tail = (isBPlus && isLeaf)
+        ? "The upper half of the keys moves into a brand-new sibling leaf, " +
+          "and a copy of that sibling's first key goes up to the parent as a " +
+          "separator."
+        : "The median has been lifted out to act as a separator in the " +
+          "parent, and the upper half of the keys moves into a brand-new " +
+          "sibling node.";
+      return $"The overflowing node {nodeId} keeps the lower half of its " +
+        $"keys: [{kNode}] ({numKeys} keys).\n\n" + tail;
+    }
+
+    /// <summary>Fires for the new sibling created by a split: it takes the upper half.</summary>
+    internal static string SplitResultSibling(long nodeId, int[] keys, int numKeys, bool isLeaf, bool isBPlus)
+    {
+      string kNode = Form1.FormatKeys(keys, numKeys);
+      string structure = isBPlus ? "B+Tree" : "B-tree";
+      string tail = (isBPlus && isLeaf)
+        ? $"Both leaves remain valid {structure} leaves, each at least half " +
+          "full, and the leaf-level sibling links are re-stitched so a range " +
+          "scan can still walk straight across the bottom of the tree."
+        : $"Both halves remain valid {structure} nodes, each with at least " +
+          "t - 1 keys, so the invariant holds on both sides of the split.";
+      return $"A new sibling node {nodeId} is created for the upper half of " +
+        $"the keys: [{kNode}] ({numKeys} keys).\n\n" + tail;
+    }
+
+    /// <summary>Fires when a promoted key is absorbed by an existing parent.</summary>
+    internal static string SplitInsert(long nodeId, int[] keys, int numKeys, bool isBPlus)
+    {
+      string kParent = Form1.FormatKeys(keys, numKeys);
+      string origin = isBPlus
+        ? "The separator that came up from the split below"
+        : "The promoted median key";
+      return $"{origin} rises into parent node {nodeId}.\n\n" +
+        $"The parent now holds {numKeys} key(s): [{kParent}]. It gains one " +
+        "key and one child pointer. If this pushes the parent past its own " +
+        "limit, the parent will split too, and this can cascade upward all " +
+        "the way to the root.";
+    }
+
+    /// <summary>Fires when a split propagates past the old root and a new root is made.</summary>
+    internal static string NewRoot(long nodeId, int[] keys, int numKeys, bool isBPlus)
+    {
+      string kRoot = Form1.FormatKeys(keys, numKeys);
+      string structure = isBPlus ? "B+Tree" : "B-tree";
+      return $"The split reached the root, so a new root node {nodeId} is " +
+        $"created holding just the promoted separator: [{kRoot}].\n\n" +
+        $"Growing a new root is the ONLY way a {structure} gains height, and " +
+        "because it happens at the very top, all leaves still end up the " +
+        "same distance from the root. The tree just got one level taller " +
+        "while staying perfectly balanced.";
+    }
+
+    /// <summary>Fires for each child re-parented under a newly created root.</summary>
+    internal static string ShiftChild(long childId, long parentId)
+    {
+      return $"Re-attaching child node {childId} under its new parent {parentId}.\n\n" +
+        "After the root split, the two halves of the old node become " +
+        "children of the new root, so their parent links are updated here.";
+    }
+
+    // ---------------------------------------------------------------
+    // Search
+    // ---------------------------------------------------------------
+
+    /// <summary>Fires once at the start of a single-key search.</summary>
+    internal static string SearchStart(int key, bool isBPlus)
+    {
+      if (isBPlus)
+      {
+        return $"Looking for key {key}.\n\n" +
+          "We start at the root and work down. At each internal node we " +
+          "compare the key to pick a child pointer. Even if an internal node " +
+          "shows the key we want, we keep going: in a B+Tree that is only a " +
+          "routing copy, and the record itself is always in a leaf.";
+      }
+      return $"Looking for key {key}.\n\n" +
+        "We always start at the top (the root) and work our way down. At " +
+        "each node we check the keys to decide which path to take. In a " +
+        "B-tree the key can be stored at any level, so the search can finish " +
+        "as soon as we match it — we do not have to reach a leaf.";
+    }
+
+    /// <summary>Fires once at the start of a range search.</summary>
+    internal static string SearchRangeStart(string startKey, string endKey, bool isBPlus)
+    {
+      if (isBPlus)
+      {
+        return $"Looking for all keys between {startKey} and {endKey}.\n\n" +
+          "We descend to the leaf holding the first matching key, then follow " +
+          "the leaf-level sibling links straight across the bottom of the " +
+          "tree. Those links are what make range scans cheap in a B+Tree — " +
+          "no need to climb back up through parents.";
+      }
+      return $"Looking for all keys between {startKey} and {endKey}.\n\n" +
+        "We go down to the first matching key, then continue in sorted " +
+        "order, collecting every key that fits in the range. A B-tree has no " +
+        "leaf-to-leaf links, so this walk has to move back up and down " +
+        "through parent nodes as it goes.";
+    }
+
+    /// <summary>Fires for each node inspected during a search.</summary>
+    internal static string SSearching(long nodeId, bool isBPlus)
+    {
+      if (isBPlus)
+      {
+        return $"Checking node {nodeId}.\n\n" +
+          "We scan this node's keys in order to pick the child pointer to " +
+          "follow. If this is a leaf, the key is either here or not in the " +
+          "tree at all.";
+      }
+      return $"Checking node {nodeId}.\n\n" +
+        "We look at the keys here one by one. If our key is smaller than " +
+        "what we see, we go down that path. If we reach the bottom and still " +
+        "haven't found it, the key is not in the tree.";
+    }
+
+    /// <summary>Fires when a single-key search succeeds.</summary>
+    internal static string Found(long nodeId, bool isBPlus)
+    {
+      string tail = isBPlus
+        ? "Search is done. This is a leaf, which in a B+Tree is the only " +
+          "place a real record is stored."
+        : "Search is done. Because every node keeps its keys in order, we " +
+          "only had to check a small number of nodes to get here.";
+      return $"Found it! The key is in node {nodeId}.\n\n" + tail;
+    }
+
+    /// <summary>Fires when a single-key search exhausts the tree.</summary>
+    internal static string NotFound(bool isBPlus)
+    {
+      string tail = isBPlus
+        ? "We followed the routing keys down to the leaf where this key " +
+          "would have to live, and it is not there. Since every record lives " +
+          "in a leaf, it is not anywhere in the tree."
+        : "We reached the bottom of the tree with no match. The key simply " +
+          "is not in here — there is nowhere else it could be hiding.";
+      return "Key not found.\n\n" + tail;
+    }
+
+    /// <summary>Fires each time a range scan collects keys from a node.</summary>
+    internal static string FoundRange(long nodeId, string collectedKeys, bool isBPlus)
+    {
+      string tail = isBPlus
+        ? "We take every matching key from this leaf, then follow its " +
+          "sibling link to the next leaf on the right."
+        : "We grab every matching key from this node and keep moving through " +
+          "the tree in sorted order until we pass the end of the range.";
+      return $"Picked up keys [{collectedKeys}] from node {nodeId}.\n\n" + tail;
+    }
+
+    /// <summary>Fires once a range scan has collected everything in range.</summary>
+    internal static string FoundRangeComplete(string allKeys, bool isBPlus)
+    {
+      string tail = isBPlus
+        ? "We walked across the leaf level collecting everything in the " +
+          "range. The results come out already sorted, because the leaves " +
+          "themselves are chained in key order."
+        : "We traversed the tree in sorted order and collected everything in " +
+          "the range. The results are already in order — no extra sorting " +
+          "needed.";
+      return $"Done! All matching keys: [{allKeys}].\n\n" + tail;
+    }
   }
 }
