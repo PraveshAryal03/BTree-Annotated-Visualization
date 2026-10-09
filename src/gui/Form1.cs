@@ -37,6 +37,46 @@ namespace B_TreeVisualizationGUI
     // producer task setup below); this just gives that meaning a name.
     private bool IsBPlusMode => chkBTreeTrue.Checked;
 
+    // Step counter — read by UpdateDescriptionHeader.
+    // When #16 (step history) lands, replace these with CurrentStep/StepCount
+    // from that history object so the two sources stay in sync.
+    private int _currentStep = 0;
+    private int _stepCount = 0;
+    private bool _operationDone = false;
+    private string _operationLabel = "";
+
+    private void BeginOperation(string label)
+    {
+      _operationLabel = label;
+      _currentStep = 1;
+      _stepCount = 0;
+      _operationDone = false;
+      UpdateDescriptionHeader();
+    }
+
+    private void AdvanceStep()
+    {
+      _currentStep++;
+      UpdateDescriptionHeader();
+    }
+
+    // Call after the output buffer drains — total is now known.
+    internal void FinishOperation()
+    {
+      _operationDone = true;
+      _stepCount = _currentStep;
+      UpdateDescriptionHeader();
+    }
+
+    private void UpdateDescriptionHeader()
+    {
+      if (lblDescriptionHeader == null || _operationLabel == "") return;
+      string stepPart = _operationDone
+        ? $"Step {_currentStep} of {_stepCount}"
+        : $"Step {_currentStep}";
+      lblDescriptionHeader.Text = $"{stepPart} · {_operationLabel}";
+    }
+
     private void SetStepDescription(string text)
     {
       if (txtDescription != null)
@@ -201,11 +241,13 @@ namespace B_TreeVisualizationGUI
           {
             lblCurrentProcess.Text = $"Starting Insert process for {feedback.keys[0]}";
             _activeKey = (feedback.keys != null && feedback.keys.Length > 0) ? feedback.keys[0] : _activeKey;
+            BeginOperation($"inserting {_activeKey}");
             SetStepDescription(StepDescriptions.InsertStart(_activeKey, IsBPlusMode));
             break;
           }
         case NodeStatus.ISearching:
           {
+            AdvanceStep();
             if (nodeDictionary.TryGetValue(feedback.id, out GUINode? node))
             {
               lblCurrentProcess.Text = $"Searching {feedback.id} for an adaquate node to add key to.";
@@ -218,6 +260,7 @@ namespace B_TreeVisualizationGUI
           }
         case NodeStatus.Inserted:
           {
+            AdvanceStep();
             lblCurrentProcess.Text = "Inserting key";
             Debug.WriteLine($"Creating or updating GUINode. ID={feedback.id}, Keys={String.Join(", ", feedback.keys)}");
             bool createdFirstNode = false;
@@ -246,6 +289,7 @@ namespace B_TreeVisualizationGUI
           }
         case NodeStatus.SplitInsert:
           {
+            AdvanceStep();
             lblCurrentProcess.Text = "Adding key from node being split to new node";
             // Check if node is in the dictionary and is not a duplicate
             if (nodeDictionary.TryGetValue(feedback.id, out GUINode? node) && feedback.numKeys != -1)
@@ -262,6 +306,7 @@ namespace B_TreeVisualizationGUI
           }
         case NodeStatus.NewRoot:
           {
+            AdvanceStep();
             lblCurrentProcess.Text = "Creating new root as a consequence of the split";
             Debug.WriteLine($"A new root is being assigned. New root node ID={feedback.id}.");
             Debug.WriteLine($"Creating new root GUINode. ID={feedback.id}, Keys={String.Join(", ", feedback.keys)}");
@@ -279,6 +324,7 @@ namespace B_TreeVisualizationGUI
           }
         case NodeStatus.Split:
           {
+            AdvanceStep();
             lblCurrentProcess.Text = "Splitting node";
             Debug.WriteLine($"A split has occurred. Split node ID={feedback.id}. Preparing to handle new nodes.");
             if (nodeDictionary[feedback.id].IsRoot == true)
@@ -291,6 +337,7 @@ namespace B_TreeVisualizationGUI
           }
         case NodeStatus.SplitResult:
           {
+            AdvanceStep();
             Debug.WriteLine($"Creating or updating GUINode from split. ID={feedback.id}, Keys={String.Join(", ", feedback.keys)}");
             if (nodeDictionary.TryGetValue(feedback.id, out GUINode? node))
             {
@@ -334,6 +381,7 @@ namespace B_TreeVisualizationGUI
             // instead, so this status is never emitted by the B-Tree engine.
             _activeKey = feedback.keys.Length > 0 ? feedback.keys[0] : _activeKey;
             lblCurrentProcess.Text = $"Starting Delete process for {_activeKey}.";
+            BeginOperation($"deleting {_activeKey}");
             SetStepDescription(StepDescriptions.Delete(_activeKey));
             break;
           }
@@ -349,11 +397,16 @@ namespace B_TreeVisualizationGUI
                 lblCurrentProcess.Text += $" to {feedback.keys[1]}";
             lblCurrentProcess.Text += ".";
             int rangeEndKey = feedback.keys.Length == 2 ? feedback.keys[1] : _activeKey;
+            string rangeLabel = isSingleKey
+              ? $"deleting {_activeKey}"
+              : $"deleting {_activeKey}–{rangeEndKey - 1}";
+            BeginOperation(rangeLabel);
             SetStepDescription(StepDescriptions.DeleteRangeStart(_activeKey, rangeEndKey, isSingleKey));
             break;
           }
         case NodeStatus.Restoration:
           {
+            AdvanceStep();
             lblCurrentProcess.Text = $"Starting restoration process for {feedback.id}";
             SetStepDescription(StepDescriptions.Restoration(feedback.id));
             SetHighlightedNode(feedback.id); // Highlights node for animations
@@ -363,6 +416,7 @@ namespace B_TreeVisualizationGUI
           }
         case NodeStatus.DSearching:
           {
+            AdvanceStep();
             lblCurrentProcess.Text = $"Searching {feedback.id} for keys to delete.";
             SetStepDescription(StepDescriptions.DSearching(feedback.id, _activeKey, IsBPlusMode));
             SetHighlightedNode(feedback.id); // Highlights node for animations
@@ -372,6 +426,7 @@ namespace B_TreeVisualizationGUI
           }
         case NodeStatus.Deleted:
           {
+            AdvanceStep();
             if (feedback.numKeys == -1)
             {
               Debug.WriteLine($"Key not found for deletion in node ID={feedback.id}.");
@@ -403,6 +458,7 @@ namespace B_TreeVisualizationGUI
           }
         case NodeStatus.DeletedRange:
           {
+            AdvanceStep();
             if (feedback.numKeys == -1)
             {
               Debug.WriteLine($"Key not found for deletion in node ID={feedback.id}.");
@@ -430,6 +486,7 @@ namespace B_TreeVisualizationGUI
           }
         case NodeStatus.FSearching:
           {
+            AdvanceStep();
             lblCurrentProcess.Text = $"Searching {feedback.id} for right most leaf.";
             SetStepDescription(StepDescriptions.FSearching(feedback.id));
             SetHighlightedNode(feedback.id); // Highlights node for animations
@@ -439,6 +496,7 @@ namespace B_TreeVisualizationGUI
           }
         case NodeStatus.Forfeit:
           {
+            AdvanceStep();
             if (feedback.numKeys != -1)
             {
               if (nodeDictionary.TryGetValue(feedback.id, out GUINode? node) && node != null)
@@ -468,6 +526,7 @@ namespace B_TreeVisualizationGUI
           }
         case NodeStatus.UpdateKeyValues:
           {
+            AdvanceStep();
             if (nodeDictionary.TryGetValue(feedback.id, out GUINode? node) && node != null)
             {
               node.Keys = feedback.keys;
@@ -484,6 +543,7 @@ namespace B_TreeVisualizationGUI
         case NodeStatus.Merge:
         case NodeStatus.MergeRoot:
           {
+            AdvanceStep();
             if (nodeDictionary.TryGetValue(feedback.id, out GUINode? node) && node != null)
             {
               lblCurrentProcess.Text = "A merge has occurred. Updating merged node.";
@@ -582,6 +642,7 @@ namespace B_TreeVisualizationGUI
                     }
                 case NodeStatus.MergeParent:
                     {
+                        AdvanceStep();
                         lblCurrentProcess.Text = "Updating parent node as a consequence of the merge";
                         if (nodeDictionary.TryGetValue(feedback.id, out GUINode? node) && node != null)
                         {
@@ -602,6 +663,7 @@ namespace B_TreeVisualizationGUI
                     }
                 case NodeStatus.UnderFlow:
                     {
+                        AdvanceStep();
                         if (nodeDictionary.TryGetValue(feedback.id, out GUINode? node) && node != null)
                         {
                             // Update keys
@@ -635,6 +697,7 @@ namespace B_TreeVisualizationGUI
                     }
                 case NodeStatus.Shift:
                     {
+                        AdvanceStep();
                         if (nodeDictionary.TryGetValue(feedback.id, out GUINode? node) && node != null &&
                           nodeDictionary.TryGetValue(feedback.altID, out GUINode? childNode) && childNode != null)
                         {
@@ -682,6 +745,7 @@ namespace B_TreeVisualizationGUI
                 case NodeStatus.Search:
                     {
                         lblCurrentProcess.Text = $"Starting Search process for {feedback.keys[0]}";
+                        BeginOperation($"searching {feedback.keys[0]}");
                         SetStepDescription(StepDescriptions.SearchStart(feedback.keys[0], IsBPlusMode));
                         break;
                     }
@@ -696,11 +760,13 @@ namespace B_TreeVisualizationGUI
                         lblCurrentProcess.Text += ".";
                         string rangeStart = feedback.keys.Length > 0 ? feedback.keys[0].ToString() : "?";
                         string rangeEnd = feedback.keys.Length == 2 ? feedback.keys[1].ToString() : rangeStart;
+                        BeginOperation($"searching {rangeStart}–{rangeEnd}");
                         SetStepDescription(StepDescriptions.SearchRangeStart(rangeStart, rangeEnd, IsBPlusMode));
                         break;
                     }
                 case NodeStatus.SSearching:
                     {
+                        AdvanceStep();
                         lblCurrentProcess.Text = $"Searching {feedback.id}.";
                         SetHighlightedNode(feedback.id);
                         SetHighlightedLine(feedback.id);
@@ -710,6 +776,7 @@ namespace B_TreeVisualizationGUI
                     }
                 case NodeStatus.Found:
                     {
+                        AdvanceStep();
                         Debug.WriteLine("Received Found status.");
                         if (feedback.numKeys != -1)
                         {
@@ -732,6 +799,7 @@ namespace B_TreeVisualizationGUI
                     }
                 case NodeStatus.FoundRange:
                     {
+                        AdvanceStep();
                         lblCurrentProcess.Text = $"Key(s) found: {string.Join(", ", feedback.keys)}";
                         if (nodeDictionary.TryGetValue(feedback.id, out GUINode? node))
                         {
@@ -746,6 +814,7 @@ namespace B_TreeVisualizationGUI
                     }
                 case NodeStatus.FoundRangeComplete:
                     {
+                        AdvanceStep();
                         lblCurrentProcess.Text = "Listing all entries found.\nThe aggregate of all found range statuses." +
                           $"\n{string.Join(", ", feedback.keys)}";
                         SetStepDescription(StepDescriptions.FoundRangeComplete(string.Join(", ", feedback.keys), IsBPlusMode));
@@ -753,6 +822,7 @@ namespace B_TreeVisualizationGUI
                     }
                 case NodeStatus.NodeDeleted:
                     {
+                        AdvanceStep();
                         if (chkDebugMode.Checked == true) ShowNodesMessageBox();
                         lblCurrentProcess.Text = $"Deleting node {feedback.id}";
                         if (nodeDictionary.TryGetValue(feedback.altID, out GUINode? node))
@@ -1233,6 +1303,8 @@ namespace B_TreeVisualizationGUI
 
         messageQueue.Enqueue(feedbackCopy);
         StartConsumerTask();
+        if (outputBuffer.Count == 0)
+          FinishOperation();
         if (!animate)
           btnNext.Enabled = true;
       }
