@@ -82,16 +82,16 @@ namespace BTreeVisualization
     /// <param name="key">Integer to search for and delete if found.</param>
     public void Delete(int key)
     {
+      // Deliberately routed through DeleteRange rather than reviving
+      // NodeStatus.Delete here: DeleteRange(key, key + 1) already sends its
+      // own start-of-delete message (NodeStatus.DeleteRange, carrying the
+      // key) and already performs the root-collapse/MergeRoot check below,
+      // so a separate NodeStatus.Delete send would just duplicate both.
+      // The GUI tells single-key deletes apart from real ranges by checking
+      // whether keys[0] + 1 == keys[1] on that DeleteRange message. B+Tree's
+      // Delete(key) has no such shared path, which is why it still sends its
+      // own NodeStatus.Delete (see BPlusTree.cs).
       DeleteRange(key, key + 1);
-      // _BufferBlock.SendAsync((NodeStatus.Delete, 0, -1, [key], [], 0, -1, [], []));
-      // if (_Root.NumKeys == 0 && _Root as NonLeafNode<T> != null)
-      // {
-      //   long temp = _Root.ID;
-      //   _Root = ((NonLeafNode<T>)_Root).Children[0]
-      //     ?? throw new NullChildReferenceException(
-      //       $"Child of child on root node");
-      //   _BufferBlock.SendAsync((NodeStatus.MergeRoot, _Root.ID, _Root.NumKeys, _Root.Keys, _Root.Contents, temp, -1, [], []));
-      // }
     }
 
     /// <summary>
