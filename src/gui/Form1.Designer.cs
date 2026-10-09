@@ -169,28 +169,7 @@ namespace B_TreeVisualizationGUI
             btnSearch.TextColor = Color.White;
             btnSearch.UseVisualStyleBackColor = false;
             btnSearch.Click += btnSearch_Click;
-            // 
-            // btnNext
-            // 
-            btnNext.Anchor = AnchorStyles.Bottom;
-            btnNext.BackColor = Color.MediumSlateBlue;
-            btnNext.BackgroundColor = Color.MediumSlateBlue;
-            btnNext.BorderColor = Color.PaleVioletRed;
-            btnNext.BorderRadius = 2;
-            btnNext.BorderSize = 0;
-            btnNext.FlatAppearance.BorderSize = 0;
-            btnNext.FlatStyle = FlatStyle.Flat;
-            btnNext.Font = new Font("Consolas", 14.25F, FontStyle.Bold);
-            btnNext.ForeColor = Color.White;
-            btnNext.Location = new Point(40, 95);
-            btnNext.Name = "btnNext";
-            btnNext.Size = new Size(150, 28);
-            btnNext.TabIndex = 13;
-            btnNext.Text = "Step";
-            btnNext.TextColor = Color.White;
-            btnNext.UseVisualStyleBackColor = false;
-            btnNext.Click += btnNext_Click;
-            // 
+            //
             // trbSpeed
             // 
             trbSpeed.Anchor = AnchorStyles.Bottom;
