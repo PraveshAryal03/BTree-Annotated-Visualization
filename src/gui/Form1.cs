@@ -228,11 +228,13 @@ namespace B_TreeVisualizationGUI
       {
         highlightedNode.nodeHighlighted = false;
         highlightedNode.lineHighlighted = false;
+        highlightedNode.leafLinkHighlighted = false;
       }
       if (nodeDictionary.TryGetValue(lastHighlightedAltID, out GUINode? highlightedAltNode) && highlightedAltNode != null)
       {
         highlightedAltNode.nodeHighlighted = false;
         highlightedAltNode.lineHighlighted = false;
+        highlightedAltNode.leafLinkHighlighted = false;
       }
       Debug.WriteLine($"Received {feedback.status} status.");
       switch (feedback.status)
@@ -804,6 +806,7 @@ namespace B_TreeVisualizationGUI
                         if (nodeDictionary.TryGetValue(feedback.id, out GUINode? node))
                         {
                             node.Searched = true;
+                            node.leafLinkHighlighted = true; // highlight the sibling arrow leaving this leaf
                             lastSearched = node;
                             Debug.WriteLine($"Node ID={feedback.id} has been highlighted.");
                         }
@@ -973,6 +976,7 @@ namespace B_TreeVisualizationGUI
       panel1.SuspendLayout();
       _tree.NodeBounds.Clear(); // Reset the node rectangle map for this frame
       _tree.DrawTree(e.Graphics, _tree.root, adjustedCenterX, adjustedCenterX, adjustedCenterY, width, heightNodesDrawn, _tree.root.height);
+      _tree.DrawLeafLinks(e.Graphics, IsBPlusMode); // B+Tree sibling arrows
       panel1.ResumeLayout(true);
       DrawStepConnector(e.Graphics); // Draw the connector line on top of the tree
     }
