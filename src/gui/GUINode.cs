@@ -23,6 +23,8 @@ namespace B_TreeVisualizationGUI
     public bool Searched = false;
     public bool nodeHighlighted = false;
     public bool lineHighlighted = false;
+    // True while this leaf's right-sibling link is being followed during a B+Tree range scan.
+    public bool leafLinkHighlighted = false;
 
 #pragma warning disable CS8625 // Cannot convert null literal to non-nullable reference type.
     public GUINode(long id, int[] keys, bool isLeaf, bool IsRoot, int height, int NumKeys, List<GUINode> children = null)

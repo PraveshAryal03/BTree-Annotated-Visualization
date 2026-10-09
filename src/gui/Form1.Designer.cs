@@ -50,7 +50,7 @@ namespace B_TreeVisualizationGUI
             btnInfo = new CustomControls.RJControls.RJButton();
             lblCurrentProcess = new Label();
             panel2 = new Panel();
-            chkBTreeTrue = new CheckBox();
+            cmbTreeType = new ComboBox();
             btnSearchDeleteRange = new CustomControls.RJControls.RJButton();
             panel1.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)trbSpeed).BeginInit();
@@ -169,28 +169,7 @@ namespace B_TreeVisualizationGUI
             btnSearch.TextColor = Color.White;
             btnSearch.UseVisualStyleBackColor = false;
             btnSearch.Click += btnSearch_Click;
-            // 
-            // btnNext
-            // 
-            btnNext.Anchor = AnchorStyles.Bottom;
-            btnNext.BackColor = Color.MediumSlateBlue;
-            btnNext.BackgroundColor = Color.MediumSlateBlue;
-            btnNext.BorderColor = Color.PaleVioletRed;
-            btnNext.BorderRadius = 2;
-            btnNext.BorderSize = 0;
-            btnNext.FlatAppearance.BorderSize = 0;
-            btnNext.FlatStyle = FlatStyle.Flat;
-            btnNext.Font = new Font("Consolas", 14.25F, FontStyle.Bold);
-            btnNext.ForeColor = Color.White;
-            btnNext.Location = new Point(40, 95);
-            btnNext.Name = "btnNext";
-            btnNext.Size = new Size(150, 28);
-            btnNext.TabIndex = 13;
-            btnNext.Text = "Step";
-            btnNext.TextColor = Color.White;
-            btnNext.UseVisualStyleBackColor = false;
-            btnNext.Click += btnNext_Click;
-            // 
+            //
             // trbSpeed
             // 
             trbSpeed.Anchor = AnchorStyles.Bottom;
@@ -331,7 +310,7 @@ namespace B_TreeVisualizationGUI
             // 
             panel2.Dock = DockStyle.Bottom;
             panel2.Controls.Add(btnSearchDeleteRange);
-            panel2.Controls.Add(chkBTreeTrue);
+            panel2.Controls.Add(cmbTreeType);
             panel2.Controls.Add(lblCurrentProcess);
             panel2.Controls.Add(cmbxMaxDegree);
             panel2.Controls.Add(btnclear);
@@ -351,17 +330,18 @@ namespace B_TreeVisualizationGUI
             panel2.Size = new Size(905, 139);
             panel2.TabIndex = 12;
             // 
-            // chkBTreeTrue
-            // 
-            chkBTreeTrue.Anchor = AnchorStyles.Bottom;
-            chkBTreeTrue.AutoSize = true;
-            chkBTreeTrue.Location = new Point(776, 61);
-            chkBTreeTrue.Name = "chkBTreeTrue";
-            chkBTreeTrue.Size = new Size(82, 19);
-            chkBTreeTrue.TabIndex = 8;
-            chkBTreeTrue.Text = "B Plus Tree";
-            chkBTreeTrue.UseVisualStyleBackColor = true;
-            chkBTreeTrue.CheckedChanged += chkBTreeTrue_CheckedChanged;
+            // cmbTreeType
+            //
+            cmbTreeType.Anchor = AnchorStyles.Bottom;
+            cmbTreeType.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbTreeType.FormattingEnabled = true;
+            cmbTreeType.Items.AddRange(new object[] { "B-Tree", "B+Tree", "B*Tree (soon)" });
+            cmbTreeType.Location = new Point(740, 57);
+            cmbTreeType.Name = "cmbTreeType";
+            cmbTreeType.Size = new Size(155, 23);
+            cmbTreeType.TabIndex = 8;
+            cmbTreeType.SelectedIndex = 0;
+            cmbTreeType.SelectedIndexChanged += cmbTreeType_SelectedIndexChanged;
             // 
             // btnSearchDeleteRange
             // 
@@ -459,7 +439,7 @@ namespace B_TreeVisualizationGUI
         private CustomControls.RJControls.RJButton btnInfo;
         private Label lblCurrentProcess;
         private Panel panel2;
-        private CheckBox chkBTreeTrue;
+        private ComboBox cmbTreeType;
         private CustomControls.RJControls.RJButton btnSearchDeleteRange;
     }
 }

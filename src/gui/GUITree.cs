@@ -171,6 +171,52 @@
       return Math.Max(width, node.NodeWidth);
     }
 
+    // Draws left-to-right sibling arrows between every pair of adjacent leaves.
+    // Only called in B+Tree mode; does nothing when isBPlusMode is false.
+    // Must be called after DrawTree so NodeBounds is populated for this frame.
+    public void DrawLeafLinks(System.Drawing.Graphics g, bool isBPlusMode)
+    {
+      if (!isBPlusMode) return;
+
+      var leaves = GetNodesAtHeight(0);
+      if (leaves.Count < 2) return;
+
+      // Sort by on-screen x so the arrows always run left-to-right regardless
+      // of the order Traverse returns them in.
+      var sorted = leaves
+        .Where(n => NodeBounds.ContainsKey(n.ID))
+        .OrderBy(n => NodeBounds[n.ID].Left)
+        .ToList();
+
+      if (sorted.Count < 2) return;
+
+      var arrowCap = new System.Drawing.Drawing2D.AdjustableArrowCap(4, 4);
+      var highlightCap = new System.Drawing.Drawing2D.AdjustableArrowCap(5, 5);
+
+      using var linkPen = new System.Drawing.Pen(System.Drawing.Color.Teal, 1.5f);
+      linkPen.CustomEndCap = arrowCap;
+
+      using var highlightPen = new System.Drawing.Pen(System.Drawing.Color.OrangeRed, 2.5f);
+      highlightPen.CustomEndCap = highlightCap;
+
+      for (int i = 0; i < sorted.Count - 1; i++)
+      {
+        GUINode src = sorted[i];
+        GUINode dst = sorted[i + 1];
+
+        var srcRect = NodeBounds[src.ID];
+        if (!NodeBounds.TryGetValue(dst.ID, out var dstRect)) continue;
+
+        // Draw the arrow just below the leaf row so it doesn't overlap the node border.
+        float y = srcRect.Bottom + 6f;
+        float x1 = srcRect.Right;
+        float x2 = dstRect.Left;
+
+        var pen = src.leafLinkHighlighted ? highlightPen : linkPen;
+        g.DrawLine(pen, x1, y, x2, y);
+      }
+    }
+
     // Calculates the nodes at a certain height
     public List<GUINode> GetNodesAtHeight(int targetHeight)
     {
