@@ -55,13 +55,13 @@ namespace B_TreeVisualizationGUI
       NodeStatus.Search, NodeStatus.SearchRange
     };
 
-    // Step counter — read by UpdateDescriptionHeader.
-    // When #16 (step history) lands, replace these with CurrentStep/StepCount
-    // from that history object so the two sources stay in sync.
+    // Step counter — read by UpdateDescriptionHeader. _history records one
+    // snapshot per counted step, so "Step N" and Previous/Restart always agree.
     private int _currentStep = 0;
     private int _stepCount = 0;
     private bool _operationDone = false;
     private string _operationLabel = "";
+    private readonly StepHistory _history = new StepHistory();
 
     private void BeginOperation(string label)
     {
@@ -69,6 +69,7 @@ namespace B_TreeVisualizationGUI
       _currentStep = 1;
       _stepCount = 0;
       _operationDone = false;
+      _history.Clear();
       UpdateDescriptionHeader();
     }
 
@@ -89,9 +90,10 @@ namespace B_TreeVisualizationGUI
     private void UpdateDescriptionHeader()
     {
       if (lblDescriptionHeader == null || _operationLabel == "") return;
+      int shownStep = _history.IsBrowsing ? _history.Current.StepNumber : _currentStep;
       string stepPart = _operationDone
-        ? $"Step {_currentStep} of {_stepCount}"
-        : $"Step {_currentStep}";
+        ? $"Step {shownStep} of {_stepCount}"
+        : $"Step {shownStep}";
       lblDescriptionHeader.Text = $"{stepPart} · {_operationLabel}";
     }
 
@@ -200,7 +202,12 @@ namespace B_TreeVisualizationGUI
                     // Calculate the linear scale factor
                     animationSpeed = minValue + ((maxValue - minValue) * (trbSpeed.Value - 1) / (10 - 1));
                   });
+          int stepBefore = _currentStep;
+          int recordedBefore = _history.Count;
           ProcessFeedback(messageToProcess);
+          // A new step, or the first message after BeginOperation cleared the history.
+          bool isNewStep = _currentStep != stepBefore || _history.Count < recordedBefore;
+          RecordHistoryStep(isNewStep);
         });
 
         UpdateGUITreeFromNodes();
@@ -1236,6 +1243,9 @@ namespace B_TreeVisualizationGUI
       }
       else
       {
+        // Resuming from an earlier step jumps back to the latest one first.
+        if (_history.IsBrowsing && _history.MoveTo(_history.Count - 1))
+          ShowHistoryStep();
         animate = true;
         _ = Animator();
       }
@@ -1277,7 +1287,91 @@ namespace B_TreeVisualizationGUI
 
     private async void btnNext_Click(object sender, EventArgs e)
     {
+      // While looking at an earlier step, Next walks forward through history
+      // first; only at the latest step does it ask the engine for a new one.
+      if (_history.IsBrowsing)
+      {
+        _history.MoveTo(_history.Index + 1);
+        ShowHistoryStep();
+        return;
+      }
       await ConsumeOneOutput();
+    }
+
+    private void btnPrevious_Click(object sender, EventArgs e)
+    {
+      PauseForHistory();
+      if (_history.MoveTo(_history.Index - 1))
+        ShowHistoryStep();
+    }
+
+    private void btnRestart_Click(object sender, EventArgs e)
+    {
+      PauseForHistory();
+      if (_history.MoveTo(0))
+        ShowHistoryStep();
+    }
+
+    // Going back while the animation runs would be overwritten on the next
+    // tick, so stepping back pauses playback (the same as pressing pause).
+    private void PauseForHistory()
+    {
+      animate = false;
+    }
+
+    /// <summary>Records what is on screen after a message as a step of the current operation.</summary>
+    private void RecordHistoryStep(bool isNewStep)
+    {
+      if (_operationLabel == "") return; // tree creation, before any user operation
+      var snapshot = new StepSnapshot(
+        StepHistory.CloneNodes(nodeDictionary),
+        txtDescription.Text,
+        lblCurrentProcess.Text,
+        _currentStep);
+      bool wasBrowsing = _history.IsBrowsing;
+      int browsedIndex = _history.Index;
+      _history.Record(snapshot, isNewStep);
+      if (wasBrowsing && !animate)
+      {
+        // Pausing lets the animation finish the message it was on; keep the
+        // user on the earlier step they went back to instead of jumping ahead.
+        _history.MoveTo(browsedIndex);
+        ShowHistoryStep();
+        return;
+      }
+      UpdateHistoryButtons();
+    }
+
+    /// <summary>Draws the history step at the current index, with its text and step number.</summary>
+    private void ShowHistoryStep()
+    {
+      if (_history.IsBrowsing)
+      {
+        StepSnapshot step = _history.Current;
+        GUINode? root = step.Nodes.Values.FirstOrDefault(node => node.IsRoot);
+        if (root != null)
+          _tree = new GUITree(root, panel1);
+        txtDescription.Text = step.Narration;
+        lblCurrentProcess.Text = step.CurrentProcess;
+      }
+      else if (_history.Count > 0)
+      {
+        // Back at the latest step: draw the live tree again.
+        StepSnapshot latest = _history.Current;
+        txtDescription.Text = latest.Narration;
+        lblCurrentProcess.Text = latest.CurrentProcess;
+        UpdateGUITreeFromNodes();
+      }
+      panel1.Invalidate();
+      UpdateDescriptionHeader();
+      UpdateHistoryButtons();
+    }
+
+    private void UpdateHistoryButtons()
+    {
+      bool canGoBack = _history.Index > 0;
+      btnPrevious.Enabled = canGoBack;
+      btnRestart.Enabled = canGoBack;
     }
 
     private async Task ConsumeOneOutput()
@@ -1372,6 +1466,14 @@ namespace B_TreeVisualizationGUI
       _userOperationStarted = false;
       StepDescriptions.ResetNodeLabels();
       txtDescription.Text = "";
+      _history.Clear();
+      UpdateHistoryButtons();
+      // The old operation no longer exists, so its step counter goes too.
+      _operationLabel = "";
+      _currentStep = 0;
+      _stepCount = 0;
+      _operationDone = false;
+      lblDescriptionHeader.Text = "What's happening"; // launch text, as set in Form1.Designer.cs
 
       // THIS BELOW COULD BE NULLABLE STILL
       _tree = null!;

@@ -45,6 +45,8 @@ namespace B_TreeVisualizationGUI
             btnDelete = new CustomControls.RJControls.RJButton();
             btnPlayAndPause = new CustomControls.RJControls.RJButton();
             btnNext = new CustomControls.RJControls.RJButton();
+            btnPrevious = new CustomControls.RJControls.RJButton();
+            btnRestart = new CustomControls.RJControls.RJButton();
             lblSpeed = new Label();
             btnInsert = new CustomControls.RJControls.RJButton();
             btnInfo = new CustomControls.RJControls.RJButton();
@@ -242,6 +244,52 @@ namespace B_TreeVisualizationGUI
             btnNext.TextColor = Color.White;
             btnNext.UseVisualStyleBackColor = false;
             btnNext.Click += btnNext_Click;
+            //
+            // btnPrevious
+            //
+            btnPrevious.AccessibleName = "Previous step";
+            btnPrevious.Anchor = AnchorStyles.Bottom;
+            btnPrevious.BackColor = Color.MediumSlateBlue;
+            btnPrevious.BackgroundColor = Color.MediumSlateBlue;
+            btnPrevious.BorderColor = Color.PaleVioletRed;
+            btnPrevious.BorderRadius = 20;
+            btnPrevious.BorderSize = 0;
+            btnPrevious.Enabled = false;
+            btnPrevious.FlatAppearance.BorderSize = 0;
+            btnPrevious.FlatStyle = FlatStyle.Flat;
+            btnPrevious.Font = new Font("Consolas", 14.25F, FontStyle.Bold);
+            btnPrevious.ForeColor = Color.White;
+            btnPrevious.Location = new Point(327, 90);
+            btnPrevious.Name = "btnPrevious";
+            btnPrevious.Size = new Size(50, 40);
+            btnPrevious.TabIndex = 16;
+            btnPrevious.Text = "◀";
+            btnPrevious.TextColor = Color.White;
+            btnPrevious.UseVisualStyleBackColor = false;
+            btnPrevious.Click += btnPrevious_Click;
+            //
+            // btnRestart
+            //
+            btnRestart.AccessibleName = "Restart from first step";
+            btnRestart.Anchor = AnchorStyles.Bottom;
+            btnRestart.BackColor = Color.MediumSlateBlue;
+            btnRestart.BackgroundColor = Color.MediumSlateBlue;
+            btnRestart.BorderColor = Color.PaleVioletRed;
+            btnRestart.BorderRadius = 20;
+            btnRestart.BorderSize = 0;
+            btnRestart.Enabled = false;
+            btnRestart.FlatAppearance.BorderSize = 0;
+            btnRestart.FlatStyle = FlatStyle.Flat;
+            btnRestart.Font = new Font("Consolas", 14.25F, FontStyle.Bold);
+            btnRestart.ForeColor = Color.White;
+            btnRestart.Location = new Point(380, 90);
+            btnRestart.Name = "btnRestart";
+            btnRestart.Size = new Size(50, 40);
+            btnRestart.TabIndex = 17;
+            btnRestart.Text = "⏮";
+            btnRestart.TextColor = Color.White;
+            btnRestart.UseVisualStyleBackColor = false;
+            btnRestart.Click += btnRestart_Click;
             // 
             // lblSpeed
             // 
@@ -320,6 +368,8 @@ namespace B_TreeVisualizationGUI
             panel2.Controls.Add(btnSearch);
             panel2.Controls.Add(trbSpeed);
             panel2.Controls.Add(btnNext);
+            panel2.Controls.Add(btnPrevious);
+            panel2.Controls.Add(btnRestart);
             panel2.Controls.Add(btnPlayAndPause);
             panel2.Controls.Add(btnDelete);
             panel2.Controls.Add(txtInputData);
@@ -431,6 +481,8 @@ namespace B_TreeVisualizationGUI
         private CustomControls.RJControls.RJButton btnInsertMany;
         private CustomControls.RJControls.RJButton btnSearch;
         private CustomControls.RJControls.RJButton btnNext;
+        private CustomControls.RJControls.RJButton btnPrevious;
+        private CustomControls.RJControls.RJButton btnRestart;
         private TrackBar trbSpeed;
         private CustomControls.RJControls.RJButton btnPlayAndPause;
         private CustomControls.RJControls.RJButton btnDelete;
