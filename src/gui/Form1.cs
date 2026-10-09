@@ -33,9 +33,18 @@ namespace B_TreeVisualizationGUI
     private long altShiftHighlightID;
     private CancellationTokenSource cancellationTokenSource = new CancellationTokenSource();
     private int _activeKey;
-    // chkBTreeTrue.Checked == true selects the BPlusTree engine (see the
-    // producer task setup below); this just gives that meaning a name.
-    private bool IsBPlusMode => chkBTreeTrue.Checked;
+
+    private enum TreeType { BTree, BPlusTree, BStarTree }
+
+    private TreeType SelectedTreeType =>
+      cmbTreeType.SelectedIndex switch
+      {
+        1 => TreeType.BPlusTree,
+        2 => TreeType.BStarTree,
+        _ => TreeType.BTree
+      };
+
+    private bool IsBPlusMode => SelectedTreeType == TreeType.BPlusTree;
 
     // Step counter — read by UpdateDescriptionHeader.
     // When #16 (step history) lands, replace these with CurrentStep/StepCount
@@ -1368,9 +1377,18 @@ namespace B_TreeVisualizationGUI
       lblCurrentProcess.Text = "";
     }
 
-    private void chkBTreeTrue_CheckedChanged(object sender, EventArgs e)
+    private void cmbTreeType_SelectedIndexChanged(object sender, EventArgs e)
     {
-      btnSearchDeleteRange.Enabled = !chkBTreeTrue.Checked;
+      // B*Tree is not yet implemented — silently snap back.
+      if (SelectedTreeType == TreeType.BStarTree)
+      {
+        cmbTreeType.SelectedIndex = 0;
+        return;
+      }
+      // During InitializeComponent this fires before Form1_Load; skip the
+      // reset here — Form1_Load calls InitializeBackend directly.
+      if (!IsHandleCreated) return;
+      btnSearchDeleteRange.Enabled = SelectedTreeType == TreeType.BTree;
       ResetTreeAndForm();
       InitializeBackend();
     }
@@ -1394,7 +1412,7 @@ namespace B_TreeVisualizationGUI
       btnInsertMany.Enabled = true;
       btnclear.Enabled = true;
       cmbxMaxDegree.Enabled = true;
-      if (!chkBTreeTrue.Checked)
+      if (SelectedTreeType == TreeType.BTree)
         btnSearchDeleteRange.Enabled = true;
     }
 
@@ -1462,7 +1480,7 @@ namespace B_TreeVisualizationGUI
         outputBuffer = new();
         _Producer.Dispose();
       }
-      if (!chkBTreeTrue.Checked)
+      if (SelectedTreeType == TreeType.BTree)
       {
         _Producer = Task.Run(async () =>
         {
@@ -1512,7 +1530,7 @@ namespace B_TreeVisualizationGUI
           }
         });
       }
-      else if (chkBTreeTrue.Checked)
+      else if (SelectedTreeType == TreeType.BPlusTree)
       {
         _Producer = Task.Run(async () =>
         {
