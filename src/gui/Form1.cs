@@ -36,12 +36,26 @@ namespace B_TreeVisualizationGUI
     // chkBTreeTrue.Checked == true selects the BPlusTree engine (see the
     // producer task setup below); this just gives that meaning a name.
     private bool IsBPlusMode => chkBTreeTrue.Checked;
+    // Creating a tree makes the engine report its empty root as "Inserted",
+    // which would narrate a fake "Key 0 placed into leaf". Narration stays
+    // off until the user starts a real operation.
+    private bool _userOperationStarted;
+    private static readonly HashSet<NodeStatus> _operationStartStatuses = new HashSet<NodeStatus>
+        {
+            NodeStatus.Insert,
+            NodeStatus.Delete,
+            NodeStatus.DeleteRange,
+            NodeStatus.Search,
+            NodeStatus.SearchRange
+        };
 
     private void SetStepDescription(string text)
     {
-      if (txtDescription != null)
+      if (txtDescription != null && _userOperationStarted)
       {
-        txtDescription.Text = text;
+        // A WinForms TextBox ignores a bare "\n", which ran sentences together
+        // ("depth.As we"); it only breaks lines on "\r\n".
+        txtDescription.Text = text.Replace("\r\n", "\n").Replace("\n", Environment.NewLine);
         txtDescription.SelectionStart = 0;
         txtDescription.ScrollToCaret();
       }
@@ -195,6 +209,8 @@ namespace B_TreeVisualizationGUI
         highlightedAltNode.lineHighlighted = false;
       }
       Debug.WriteLine($"Received {feedback.status} status.");
+      if (_operationStartStatuses.Contains(feedback.status))
+        _userOperationStarted = true;
       switch (feedback.status)
       {
         case NodeStatus.Insert:
@@ -208,7 +224,7 @@ namespace B_TreeVisualizationGUI
           {
             if (nodeDictionary.TryGetValue(feedback.id, out GUINode? node))
             {
-              lblCurrentProcess.Text = $"Searching {feedback.id} for an adaquate node to add key to.";
+              lblCurrentProcess.Text = $"Searching {StepDescriptions.NodeLabel(feedback.id)} for an adaquate node to add key to.";
               SetHighlightedNode(feedback.id); // Highlights node for animations
               SetHighlightedLine(feedback.id); // Highlights node for animations
               UpdateVisuals(); // Update the panel to show changes
@@ -354,7 +370,7 @@ namespace B_TreeVisualizationGUI
           }
         case NodeStatus.Restoration:
           {
-            lblCurrentProcess.Text = $"Starting restoration process for {feedback.id}";
+            lblCurrentProcess.Text = $"Starting restoration process for {StepDescriptions.NodeLabel(feedback.id)}";
             SetStepDescription(StepDescriptions.Restoration(feedback.id));
             SetHighlightedNode(feedback.id); // Highlights node for animations
             SetHighlightedLine(feedback.id); // Highlights node for animations
@@ -363,7 +379,7 @@ namespace B_TreeVisualizationGUI
           }
         case NodeStatus.DSearching:
           {
-            lblCurrentProcess.Text = $"Searching {feedback.id} for keys to delete.";
+            lblCurrentProcess.Text = $"Searching {StepDescriptions.NodeLabel(feedback.id)} for keys to delete.";
             SetStepDescription(StepDescriptions.DSearching(feedback.id, _activeKey, IsBPlusMode));
             SetHighlightedNode(feedback.id); // Highlights node for animations
             SetHighlightedLine(feedback.id); // Highlights node for animations
@@ -421,7 +437,7 @@ namespace B_TreeVisualizationGUI
             }
             else
             {
-              lblCurrentProcess.Text = $"Something went wrong: node {feedback.id} was not found.";
+              lblCurrentProcess.Text = $"Something went wrong: node {StepDescriptions.NodeLabel(feedback.id)} was not found.";
               Debug.WriteLine($"Node with ID={feedback.id} not found when attempting to update after deletion.");
             }
             SetHighlightedNode(feedback.id); // Highlights node for animations
@@ -430,7 +446,7 @@ namespace B_TreeVisualizationGUI
           }
         case NodeStatus.FSearching:
           {
-            lblCurrentProcess.Text = $"Searching {feedback.id} for right most leaf.";
+            lblCurrentProcess.Text = $"Searching {StepDescriptions.NodeLabel(feedback.id)} for right most leaf.";
             SetStepDescription(StepDescriptions.FSearching(feedback.id));
             SetHighlightedNode(feedback.id); // Highlights node for animations
             SetHighlightedLine(feedback.id); // Highlights node for animations
@@ -668,7 +684,7 @@ namespace B_TreeVisualizationGUI
                                 SetHighlightedNode(feedback.altID, altShiftHighlightID); // Highlights node for animations
                                 SetHighlightedLine(feedback.altID, altShiftHighlightID); // Highlights node for animations
                             }
-                            lblCurrentProcess.Text = $"Moving {feedback.altID} to new parent.";
+                            lblCurrentProcess.Text = $"Moving {StepDescriptions.NodeLabel(feedback.altID)} to new parent.";
                             SetStepDescription(StepDescriptions.ShiftChild(feedback.altID, feedback.id));
                             node.IsLeaf = false;
                             altShiftHighlightID = feedback.altID;
@@ -702,7 +718,7 @@ namespace B_TreeVisualizationGUI
                     }
                 case NodeStatus.SSearching:
                     {
-                        lblCurrentProcess.Text = $"Searching {feedback.id}.";
+                        lblCurrentProcess.Text = $"Searching {StepDescriptions.NodeLabel(feedback.id)}.";
                         SetHighlightedNode(feedback.id);
                         SetHighlightedLine(feedback.id);
                         UpdateVisuals();
@@ -755,7 +771,7 @@ namespace B_TreeVisualizationGUI
                 case NodeStatus.NodeDeleted:
                     {
                         if (chkDebugMode.Checked == true) ShowNodesMessageBox();
-                        lblCurrentProcess.Text = $"Deleting node {feedback.id}";
+                        lblCurrentProcess.Text = $"Deleting node {StepDescriptions.NodeLabel(feedback.id)}";
                         if (nodeDictionary.TryGetValue(feedback.altID, out GUINode? node))
                         {
                             for (int i = 0; i < node.Children.Count; i++)
@@ -1271,6 +1287,11 @@ namespace B_TreeVisualizationGUI
       });
 
       EnableButtonEvents();
+
+      // The new tree's empty root must not be narrated, and its nodes are numbered from #1 again.
+      _userOperationStarted = false;
+      StepDescriptions.ResetNodeLabels();
+      txtDescription.Text = "";
 
       // THIS BELOW COULD BE NULLABLE STILL
       _tree = null!;
