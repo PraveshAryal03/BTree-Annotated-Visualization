@@ -160,7 +160,36 @@ The BPlus-Tree structure defined within this program has the following propertie
 5. If neither siblings can spare keys, $n_i$ tries first to merge with $n_{i+1}$. 
 6. If the $n_{i+1}$ is null, $n_i$ merges with $n_{i-1}$.
 7. The algorithm goes to the nodes' parent and determines if it is now underflow. If it is, merge using the directions described in steps (4-6).
-  
+
+# Status Message DFA: Differences From the PDFs
+
+`Diagrams/DFA Diagrams/DFA of Status Updates B.TR.WP08 v1.pdf` and `v2.pdf` show the order of `NodeStatus` messages the engine sends for each command. The two files show nearly the same machine; v2 only reworks a few transitions inside the single-key Delete box. Both predate several engine changes, so they no longer match the code. The PDFs are kept as the historical design. The authoritative B-Tree model is now `DefineStatusPrecedence` in `tests/ThreadTest.cs`, which `ThreadTests` checks against the real engine at degrees 3, 4 and 30.
+
+Audited 8 October 2026 against `Tree.cs`, `LeafNode.cs`, `NonLeafNode.cs` and the B+Tree sources.
+
+## B-Tree
+
+- **Insert (states 1-14): still matches.** Insert, ISearching per level, Inserted, then Split, two SplitResults, and SplitInsert or NewRoot, with Shift messages when an inner node splits and two Shifts after a NewRoot.
+- **Delete (states 15-28): no longer reachable.** `Tree.Delete(key)` now calls `DeleteRange(key, key + 1)`, so a single-key delete sends the DeleteRange sequence, opening with `DeleteRange` rather than `Delete`. The GUI tells a single-key delete apart from a real range by checking whether `keys[0] + 1 == keys[1]` on that message.
+- **Search (states 29-31): no longer reachable.** `Tree.Search(key)` now calls `Search(key, key + 1)`, so a single-key search sends the SearchRange sequence, opening with `SearchRange` rather than `Search`.
+- **SearchRange (states 32-34): extended.** Every search now ends with `FoundRangeComplete`, which is sent even when nothing matched (`numKeys` is -1). Leaves send one `FoundRange` each, possibly empty, and inner nodes send a `FoundRange` per key between child visits, so `FoundRange` and `SSearching` interleave rather than `FoundRange` appearing once at the end.
+- **DeleteRange (states 35-52): changed.**
+  - `Rebalanced` is never sent.
+  - `Restoration` is new. After a range delete, `RestoreLeft` and `RestoreRight` send it from each inner node along the edge of the deleted range. Each of those nodes then repairs underfull children with `MergeAt`, which shows up as `UnderFlow` and `Shift`, or `Merge` and `MergeParent`.
+  - `Forfeit` and `FSearching` now appear inside DeleteRange, when an inner node closes a gap by pulling a replacement key up from a leaf. The PDFs only show them in the single-key Delete box.
+  - `NodeDeleted` is sent for each whole subtree a range drops.
+  - After the deletion finishes, `Tree.DeleteRange` collapses an empty root and sends `MergeRoot`, repeating while the new root is also empty. The PDFs have no `MergeRoot`.
+  - Delete recursion is not a regular language, so the test DFA checks the local orderings the engine guarantees instead of exact nesting depth. Any redrawn diagram will have the same limitation.
+
+## B+Tree
+
+The PDFs only model the B-Tree. The B+Tree engine sends its own sequences:
+
+- **Insert:** the same messages as the B-Tree (Insert, ISearching, Inserted, Split, SplitResult, SplitInsert, NewRoot, Shift).
+- **Delete:** `Delete` (sent by `BPlusTree.Delete`, the only place the `Delete` status is still sent), then `DSearching` per level, then `Deleted` at the leaf. `Deleted` carries `numKeys` -1 when the key was not found. Rebalancing then sends `UnderFlow` when a node borrows from a sibling, `Merge` when it merges with one, `Shift` when an inner node moves a child, and `UpdateKeyValues` when an inner node's signpost keys change. A collapsed root ends the sequence with `MergeRoot`.
+- **Search:** `Search`, then `SSearching` per level, then `Found` (`numKeys` -1 when not found). The B+Tree has no range search or range delete, so it never sends `SearchRange`, `FoundRange`, `FoundRangeComplete`, `DeleteRange` or `DeletedRange`.
+- No test checks B+Tree message ordering yet. If one is added, `DefineStatusPrecedence` in `tests/ThreadTest.cs` is the pattern to follow.
+
 
 # Successors
 
