@@ -19,6 +19,32 @@ namespace B_TreeVisualizationGUI
   internal static class StepDescriptions
   {
     // ---------------------------------------------------------------
+    // Node labels
+    // ---------------------------------------------------------------
+
+    // Engine node IDs are large random numbers (e.g. 639252750414334555)
+    // that mean nothing to a student, so narration refers to nodes by a
+    // short label numbered in the order the nodes first appear.
+    private static readonly Dictionary<long, int> _nodeLabels = new();
+
+    /// <summary>Short, student-facing label for an engine node ID, e.g. "#3".</summary>
+    internal static string NodeLabel(long nodeId)
+    {
+      if (!_nodeLabels.TryGetValue(nodeId, out int number))
+      {
+        number = _nodeLabels.Count + 1;
+        _nodeLabels[nodeId] = number;
+      }
+      return $"#{number}";
+    }
+
+    /// <summary>Restarts numbering at #1. Call whenever a new tree is created.</summary>
+    internal static void ResetNodeLabels()
+    {
+      _nodeLabels.Clear();
+    }
+
+    // ---------------------------------------------------------------
     // Shared start-of-operation cases
     // ---------------------------------------------------------------
 
@@ -64,14 +90,14 @@ namespace B_TreeVisualizationGUI
     {
       if (isBPlus)
       {
-        return $"Checking node {nodeId}.\n\n" +
+        return $"Checking node {NodeLabel(nodeId)}.\n\n" +
           $"We compare key {key} against this node's keys to choose which " +
           "child pointer to follow. Because every real key lives in a leaf " +
           "in a B+Tree, this node's own keys are just signposts — we never " +
           "delete anything from here directly, even if this node happens to " +
           "list a copy of the key we're removing.";
       }
-      return $"Checking node {nodeId}.\n\n" +
+      return $"Checking node {NodeLabel(nodeId)}.\n\n" +
         $"We compare key {key} against this node's keys. If this node is a " +
         "leaf, deletion happens right here if the key is present. If it's " +
         "an internal node and the key is one of its own keys, deletion " +
@@ -99,14 +125,14 @@ namespace B_TreeVisualizationGUI
       string kRemaining = Form1.FormatKeys(keys, numKeys);
       if (isBPlus)
       {
-        return $"Key removed from leaf {nodeId}.\n\n" +
+        return $"Key removed from leaf {NodeLabel(nodeId)}.\n\n" +
           $"The leaf now holds {numKeys} key(s): [{kRemaining}]. Because " +
           "B+Tree leaves are linked to their neighbors for fast range scans, " +
           "removing a key here never touches those links — only the key/value " +
           "pair itself is gone. If the leaf now holds fewer than the minimum " +
           "number of keys, a borrow or merge with a sibling repairs it.";
       }
-      return $"Key removed from node {nodeId}.\n\n" +
+      return $"Key removed from node {NodeLabel(nodeId)}.\n\n" +
         $"The node now holds {numKeys} key(s): [{kRemaining}]. If this drops " +
         "the node below the minimum of t - 1 keys, the tree is temporarily " +
         "out of balance and the next steps repair it by borrowing from a " +
@@ -119,7 +145,7 @@ namespace B_TreeVisualizationGUI
 
     internal static string FSearching(long nodeId)
     {
-      return $"Descending into node {nodeId} to find the rightmost leaf.\n\n" +
+      return $"Descending into node {NodeLabel(nodeId)} to find the rightmost leaf.\n\n" +
         "We're deleting a key that lived in an internal node, so we can't " +
         "just remove it — an internal key still separates its two child " +
         "subtrees. Instead we walk down the left child's rightmost path to " +
@@ -137,9 +163,9 @@ namespace B_TreeVisualizationGUI
           "means the underflow repair for this subtree hasn't run yet.";
       }
       string kRemaining = Form1.FormatKeys(keys, numKeys);
-      return $"Node {nodeId} forfeits its largest key to become the replacement.\n\n" +
+      return $"Node {NodeLabel(nodeId)} forfeits its largest key to become the replacement.\n\n" +
         $"That key is lifted out and will take the place of the key we're " +
-        $"deleting from the internal node above. Node {nodeId} now holds " +
+        $"deleting from the internal node above. Node {NodeLabel(nodeId)} now holds " +
         $"{numKeys} key(s): [{kRemaining}]. Taking the predecessor from a " +
         "leaf (rather than editing an internal node in place) keeps every " +
         "leaf at the same depth, which is what keeps the tree balanced.";
@@ -148,10 +174,10 @@ namespace B_TreeVisualizationGUI
     internal static string MergeParent(long nodeId, int[] keys, int numKeys)
     {
       string kRemaining = Form1.FormatKeys(keys, numKeys);
-      return $"Updating parent node {nodeId} after the merge below it.\n\n" +
+      return $"Updating parent node {NodeLabel(nodeId)} after the merge below it.\n\n" +
         $"A merge just combined two of this node's children into one, so " +
         "the separator key between them — and the pointer to the child that " +
-        $"no longer exists — are removed. Node {nodeId} now holds " +
+        $"no longer exists — are removed. Node {NodeLabel(nodeId)} now holds " +
         $"{numKeys} key(s): [{kRemaining}]. If this drops the parent below " +
         "the minimum, the same underflow repair cascades one level higher.";
     }
@@ -166,7 +192,7 @@ namespace B_TreeVisualizationGUI
     internal static string DeletedRangeSuccess(long nodeId, int[] keys, int numKeys)
     {
       string kRemaining = Form1.FormatKeys(keys, numKeys);
-      return $"Key(s) removed from node {nodeId}.\n\n" +
+      return $"Key(s) removed from node {NodeLabel(nodeId)}.\n\n" +
         $"The node now holds {numKeys} key(s): [{kRemaining}]. Every " +
         "matching key in the requested range was deleted from this node in " +
         "one pass.";
@@ -174,7 +200,7 @@ namespace B_TreeVisualizationGUI
 
     internal static string Restoration(long nodeId)
     {
-      return $"Restoring the B-tree invariant starting at node {nodeId}.\n\n" +
+      return $"Restoring the B-tree invariant starting at node {NodeLabel(nodeId)}.\n\n" +
         "After a range of keys was removed, one or more nodes may be below " +
         "the minimum key count. We walk back up the affected path, borrowing " +
         "from siblings or merging where needed, until every node satisfies " +
@@ -188,8 +214,8 @@ namespace B_TreeVisualizationGUI
     internal static string UpdateKeyValues(long nodeId, int[] keys, int numKeys)
     {
       string kCurrent = Form1.FormatKeys(keys, numKeys);
-      return $"Refreshing the separator keys in node {nodeId}.\n\n" +
-        $"Node {nodeId} now lists [{kCurrent}] as its routing keys. In a " +
+      return $"Refreshing the separator keys in node {NodeLabel(nodeId)}.\n\n" +
+        $"Node {NodeLabel(nodeId)} now lists [{kCurrent}] as its routing keys. In a " +
         "B+Tree, an internal node's keys are only copies used to decide " +
         "which child to search — they aren't real data. When the smallest " +
         "key in a child leaf changes (because a key was deleted or moved " +
@@ -206,15 +232,15 @@ namespace B_TreeVisualizationGUI
       string sKeys = string.Join(", ", siblingKeys);
       if (isBPlus)
       {
-        return $"Node {nodeId} merges with sibling {siblingId}.\n\n" +
-          $"Sibling {siblingId} held [{sKeys}] and didn't have enough spare " +
+        return $"Node {NodeLabel(nodeId)} merges with sibling {NodeLabel(siblingId)}.\n\n" +
+          $"Sibling {NodeLabel(siblingId)} held [{sKeys}] and didn't have enough spare " +
           "keys to lend, so instead of borrowing, the two nodes combine into " +
-          $"one. If these are leaves, node {nodeId} also inherits the " +
+          $"one. If these are leaves, node {NodeLabel(nodeId)} also inherits the " +
           "sibling's link to the next leaf, so range scans still work " +
           "correctly across the merged node.";
       }
-      return $"Node {nodeId} merges with sibling {siblingId}.\n\n" +
-        $"Sibling {siblingId} held [{sKeys}] and couldn't spare a key to " +
+      return $"Node {NodeLabel(nodeId)} merges with sibling {NodeLabel(siblingId)}.\n\n" +
+        $"Sibling {NodeLabel(siblingId)} held [{sKeys}] and couldn't spare a key to " +
         "lend, so instead of borrowing, the separator key from the parent " +
         "drops down and both nodes' keys combine into one node. This is the " +
         "opposite of a split: where a split happens on overflow, a merge " +
@@ -224,9 +250,9 @@ namespace B_TreeVisualizationGUI
 
     internal static string MergeCollapsesRoot(long nodeId, long siblingId)
     {
-      return $"Node {nodeId} merges with sibling {siblingId}, and the root shrinks.\n\n" +
+      return $"Node {NodeLabel(nodeId)} merges with sibling {NodeLabel(siblingId)}, and the root shrinks.\n\n" +
         "The sibling being absorbed here was the root's only other child. " +
-        $"Once they combine into node {nodeId}, the old root has nothing " +
+        $"Once they combine into node {NodeLabel(nodeId)}, the old root has nothing " +
         "left to route between, so it's discarded and this merged node " +
         "becomes the new root one level down. Shrinking height only ever " +
         "happens at the root, which is exactly what keeps every remaining " +
@@ -237,7 +263,7 @@ namespace B_TreeVisualizationGUI
     {
       string kRemaining = Form1.FormatKeys(keys, numKeys);
       string structure = isBPlus ? "B+Tree" : "B-tree";
-      return $"The old root is discarded; node {nodeId} is promoted to be the new root.\n\n" +
+      return $"The old root is discarded; node {NodeLabel(nodeId)} is promoted to be the new root.\n\n" +
         $"Repeated merges emptied the previous root down to nothing but a " +
         $"single child, so that child — holding [{kRemaining}] — takes over " +
         $"as root. Shrinking the root is the only way a {structure} loses " +
@@ -256,8 +282,8 @@ namespace B_TreeVisualizationGUI
       string suffix = isBPlus
         ? " In a B+Tree this rotation also keeps the leaf-level links intact, so range scans are unaffected."
         : "";
-      return $"Node {nodeId} was under the minimum, so it borrows from sibling {siblingId}.\n\n" +
-        $"Node {nodeId} now holds [{kNode}] and sibling {siblingId} now holds " +
+      return $"Node {NodeLabel(nodeId)} was under the minimum, so it borrows from sibling {NodeLabel(siblingId)}.\n\n" +
+        $"Node {NodeLabel(nodeId)} now holds [{kNode}] and sibling {NodeLabel(siblingId)} now holds " +
         $"[{kSibling}]. Borrowing (a rotation through the parent's separator " +
         "key) is tried before merging because it fixes the underflow while " +
         "moving only one key, rather than combining two nodes into one." + suffix;
@@ -278,9 +304,9 @@ namespace B_TreeVisualizationGUI
           "around it so a range scan can still walk the leaf level without " +
           "falling off."
         : "";
-      return $"Node {nodeId} is now empty and is removed from the tree.\n\n" +
+      return $"Node {NodeLabel(nodeId)} is now empty and is removed from the tree.\n\n" +
         $"A merge moved this node's remaining keys into a sibling, so nothing " +
-        $"is left here. The empty node is unlinked from parent {parentId} and " +
+        $"is left here. The empty node is unlinked from parent {NodeLabel(parentId)} and " +
         $"discarded, which is how a {structure} reclaims space as keys are " +
         $"deleted. No key is lost in the process — they all now live in the " +
         $"node it merged into.{extra}";
@@ -314,13 +340,13 @@ namespace B_TreeVisualizationGUI
     {
       if (isBPlus)
       {
-        return $"Descending into node {nodeId}.\n\n" +
+        return $"Descending into node {NodeLabel(nodeId)}.\n\n" +
           $"We compare key {key} against this node's keys to choose a child " +
           "pointer. If this node is internal, its keys are only signposts — " +
           "a copy of a key that really lives further down — so we never stop " +
           "here. The insert only finishes when we reach a leaf.";
       }
-      return $"Descending into node {nodeId}.\n\n" +
+      return $"Descending into node {NodeLabel(nodeId)}.\n\n" +
         $"We scan this node's keys to decide where key {key} belongs. If " +
         "this node is a leaf, this is where the key will go. If it is an " +
         "internal node, we follow the correct child pointer downward. Note " +
@@ -332,7 +358,7 @@ namespace B_TreeVisualizationGUI
     internal static string Inserted(long nodeId, int key, int[] keys, int numKeys, bool isFirstNode, bool isBPlus)
     {
       string kLeaf = Form1.FormatKeys(keys, numKeys);
-      string text = $"Key {key} placed into leaf {nodeId}.\n\n" +
+      string text = $"Key {key} placed into leaf {NodeLabel(nodeId)}.\n\n" +
         $"The leaf now holds {numKeys} key(s): [{kLeaf}]. Keys inside a node " +
         "are kept in sorted order, so the new key is slid into its correct " +
         "position rather than appended.";
@@ -350,7 +376,7 @@ namespace B_TreeVisualizationGUI
     /// <summary>Fires when a node has exceeded 2t - 1 keys and must be split.</summary>
     internal static string Split(long nodeId, bool isLeaf, bool isBPlus)
     {
-      string head = $"Node {nodeId} has overflowed.\n\n" +
+      string head = $"Node {NodeLabel(nodeId)} has overflowed.\n\n" +
         "It now holds more than the maximum a node may contain (2t - 1 keys " +
         "for minimum degree t), which breaks the tree's invariant. ";
 
@@ -397,7 +423,7 @@ namespace B_TreeVisualizationGUI
         : "The median has been lifted out to act as a separator in the " +
           "parent, and the upper half of the keys moves into a brand-new " +
           "sibling node.";
-      return $"The overflowing node {nodeId} keeps the lower half of its " +
+      return $"The overflowing node {NodeLabel(nodeId)} keeps the lower half of its " +
         $"keys: [{kNode}] ({numKeys} keys).\n\n" + tail;
     }
 
@@ -412,7 +438,7 @@ namespace B_TreeVisualizationGUI
           "scan can still walk straight across the bottom of the tree."
         : $"Both halves remain valid {structure} nodes, each with at least " +
           "t - 1 keys, so the invariant holds on both sides of the split.";
-      return $"A new sibling node {nodeId} is created for the upper half of " +
+      return $"A new sibling node {NodeLabel(nodeId)} is created for the upper half of " +
         $"the keys: [{kNode}] ({numKeys} keys).\n\n" + tail;
     }
 
@@ -423,7 +449,7 @@ namespace B_TreeVisualizationGUI
       string origin = isBPlus
         ? "The separator that came up from the split below"
         : "The promoted median key";
-      return $"{origin} rises into parent node {nodeId}.\n\n" +
+      return $"{origin} rises into parent node {NodeLabel(nodeId)}.\n\n" +
         $"The parent now holds {numKeys} key(s): [{kParent}]. It gains one " +
         "key and one child pointer. If this pushes the parent past its own " +
         "limit, the parent will split too, and this can cascade upward all " +
@@ -435,7 +461,7 @@ namespace B_TreeVisualizationGUI
     {
       string kRoot = Form1.FormatKeys(keys, numKeys);
       string structure = isBPlus ? "B+Tree" : "B-tree";
-      return $"The split reached the root, so a new root node {nodeId} is " +
+      return $"The split reached the root, so a new root node {NodeLabel(nodeId)} is " +
         $"created holding just the promoted separator: [{kRoot}].\n\n" +
         $"Growing a new root is the ONLY way a {structure} gains height, and " +
         "because it happens at the very top, all leaves still end up the " +
@@ -446,7 +472,7 @@ namespace B_TreeVisualizationGUI
     /// <summary>Fires for each child re-parented under a newly created root.</summary>
     internal static string ShiftChild(long childId, long parentId)
     {
-      return $"Re-attaching child node {childId} under its new parent {parentId}.\n\n" +
+      return $"Re-attaching child node {NodeLabel(childId)} under its new parent {NodeLabel(parentId)}.\n\n" +
         "After the root split, the two halves of the old node become " +
         "children of the new root, so their parent links are updated here.";
     }
@@ -496,12 +522,12 @@ namespace B_TreeVisualizationGUI
     {
       if (isBPlus)
       {
-        return $"Checking node {nodeId}.\n\n" +
+        return $"Checking node {NodeLabel(nodeId)}.\n\n" +
           "We scan this node's keys in order to pick the child pointer to " +
           "follow. If this is a leaf, the key is either here or not in the " +
           "tree at all.";
       }
-      return $"Checking node {nodeId}.\n\n" +
+      return $"Checking node {NodeLabel(nodeId)}.\n\n" +
         "We look at the keys here one by one. If our key is smaller than " +
         "what we see, we go down that path. If we reach the bottom and still " +
         "haven't found it, the key is not in the tree.";
@@ -515,7 +541,7 @@ namespace B_TreeVisualizationGUI
           "place a real record is stored."
         : "Search is done. Because every node keeps its keys in order, we " +
           "only had to check a small number of nodes to get here.";
-      return $"Found it! The key is in node {nodeId}.\n\n" + tail;
+      return $"Found it! The key is in node {NodeLabel(nodeId)}.\n\n" + tail;
     }
 
     /// <summary>Fires when a single-key search exhausts the tree.</summary>
@@ -538,7 +564,7 @@ namespace B_TreeVisualizationGUI
           "sibling link to the next leaf on the right."
         : "We grab every matching key from this node and keep moving through " +
           "the tree in sorted order until we pass the end of the range.";
-      return $"Picked up keys [{collectedKeys}] from node {nodeId}.\n\n" + tail;
+      return $"Picked up keys [{collectedKeys}] from node {NodeLabel(nodeId)}.\n\n" + tail;
     }
 
     /// <summary>Fires once a range scan has collected everything in range.</summary>

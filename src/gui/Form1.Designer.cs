@@ -408,7 +408,7 @@ namespace B_TreeVisualizationGUI
             Controls.Add(panelDescription);
             MinimumSize = new Size(1221, 641);
             Name = "Form1";
-            Text = "Form1";
+            Text = "B-Tree Annotated Visualization";
             Load += Form1_Load;
             Resize += Form1_Resize;
             panel1.ResumeLayout(false);

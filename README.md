@@ -8,7 +8,9 @@ B-Trees and B+Trees are self-balancing tree data structures widely used in datab
 
 # Features
 - Visualize B-Tree and B+Tree operations
-- Allow user selection of the degree of the tree for B+Tree
+- Step-by-step narration of insert, search and delete on both B-Tree and B+Tree, explaining each search step, split, merge and underflow as it happens
+- Range search and range delete on the B-Tree, also narrated (B+Tree mode has no range operations, so the range button is disabled there)
+- Allow user selection of the degree of the tree, for both B-Tree and B+Tree
 - Differentiate between non-leaf and leaf nodes
 - Animated representation of changes during tree operations
 

@@ -46,6 +46,15 @@ namespace B_TreeVisualizationGUI
 
     private bool IsBPlusMode => SelectedTreeType == TreeType.BPlusTree;
 
+    // Gates SetStepDescription so the engine's initial empty-root "Inserted"
+    // message never reaches the annotation panel.
+    private bool _userOperationStarted;
+    private static readonly HashSet<NodeStatus> _operationStartStatuses = new()
+    {
+      NodeStatus.Insert, NodeStatus.Delete, NodeStatus.DeleteRange,
+      NodeStatus.Search, NodeStatus.SearchRange
+    };
+
     // Step counter — read by UpdateDescriptionHeader.
     // When #16 (step history) lands, replace these with CurrentStep/StepCount
     // from that history object so the two sources stay in sync.
@@ -88,9 +97,10 @@ namespace B_TreeVisualizationGUI
 
     private void SetStepDescription(string text)
     {
-      if (txtDescription != null)
+      if (txtDescription != null && _userOperationStarted)
       {
-        txtDescription.Text = text;
+        // WinForms TextBox only breaks lines on "\r\n", not bare "\n".
+        txtDescription.Text = text.Replace("\r\n", "\n").Replace("\n", Environment.NewLine);
         txtDescription.SelectionStart = 0;
         txtDescription.ScrollToCaret();
       }
@@ -246,6 +256,8 @@ namespace B_TreeVisualizationGUI
         highlightedAltNode.leafLinkHighlighted = false;
       }
       Debug.WriteLine($"Received {feedback.status} status.");
+      if (_operationStartStatuses.Contains(feedback.status))
+        _userOperationStarted = true;
       switch (feedback.status)
       {
         case NodeStatus.Insert:
@@ -1355,6 +1367,11 @@ namespace B_TreeVisualizationGUI
       });
 
       EnableButtonEvents();
+
+      // New tree: reset narration gate and node labels so #1 restarts from the first real insert.
+      _userOperationStarted = false;
+      StepDescriptions.ResetNodeLabels();
+      txtDescription.Text = "";
 
       // THIS BELOW COULD BE NULLABLE STILL
       _tree = null!;
