@@ -107,13 +107,22 @@ Two workflows in `.github/workflows`:
   triggered by hand from the Actions tab. Run it manually before uploading a
   bi-weekly snapshot.
 
+## Where narration text lives
+
+The step descriptions shown in the GUI's description panel all live in
+`src/gui/StepDescriptions.cs`, one method per status message (for example
+`StepDescriptions.Split`, `StepDescriptions.UnderFlow`). Write new or changed
+insertion, search and deletion annotation text there. `Form1.cs` should only
+pick which method to call from its `ProcessFeedback` switch and pass in the
+values from the status message; keep narration strings out of `Form1.cs`.
+
 ## Branching
 
 Per `CODING_STANDARDS.md`, use meaningful branch names. Current working
-branches are per-developer (`Sauravdev`, `Himanshu_dev`) with `main` as the
-integration branch.
+branches are per-developer (`Sauravdev`, `Pravesh_dev`, `Himanshu_dev`) with
+`main` as the integration branch.
 
-> **Heads up:** all annotation work lands in `src/gui/Form1.cs`, in the same
-> `ProcessFeedback` switch statement. Insertion, search and deletion cases are
-> owned by different people, so pull from `main` often and push small commits to
-> keep conflicts manageable.
+> **Heads up:** GUI work still converges on `src/gui/Form1.cs` (the
+> `ProcessFeedback` switch) and `src/gui/Form1.Designer.cs`. Several open
+> issues touch the same files, so pull from `main` often and push small commits
+> to keep conflicts manageable.
