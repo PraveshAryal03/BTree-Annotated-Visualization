@@ -1468,6 +1468,12 @@ namespace B_TreeVisualizationGUI
       txtDescription.Text = "";
       _history.Clear();
       UpdateHistoryButtons();
+      // The old operation no longer exists, so its step counter goes too.
+      _operationLabel = "";
+      _currentStep = 0;
+      _stepCount = 0;
+      _operationDone = false;
+      lblDescriptionHeader.Text = "What's happening"; // launch text, as set in Form1.Designer.cs
 
       // THIS BELOW COULD BE NULLABLE STILL
       _tree = null!;
