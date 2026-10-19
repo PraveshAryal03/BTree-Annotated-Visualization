@@ -10,6 +10,7 @@ namespace StepVisualizerGUI
     private readonly Label _title = WrappingLabel(new Font(Theme.FontFamily, 15, FontStyle.Bold), Theme.Text);
     private readonly Label _detail = WrappingLabel(new Font(Theme.FontFamily, 12), Theme.Text);
     private readonly Label _rules = WrappingLabel(new Font(Theme.FontFamily, 8.5f), Theme.MutedText);
+    private readonly Label _signpostSwatch = Swatch(Theme.Signpost, "signpost (copy) ⇢ leaf link");
 
     public NarrationPanel()
     {
@@ -31,6 +32,7 @@ namespace StepVisualizerGUI
       legend.Controls.Add(Swatch(Theme.Marked, "just added / moved"));
       legend.Controls.Add(Swatch(ColorTranslator.FromHtml("#dbeafe"), "▼ current node"));
       legend.Controls.Add(Swatch(ColorTranslator.FromHtml("#fee2e2"), "breaks a rule"));
+      legend.Controls.Add(_signpostSwatch);
 
       Controls.Add(header);
       Controls.Add(_title);
@@ -59,7 +61,14 @@ namespace StepVisualizerGUI
       Margin = new Padding(0, 0, 8, 0),
     };
 
-    public void SetRules(Rules rules) => _rules.Text = rules.Summary();
+    private string _treeName = "B-tree";
+
+    public void SetRules(Rules rules)
+    {
+      _treeName = rules.TreeName;
+      _rules.Text = rules.Summary();
+      _signpostSwatch.Visible = rules.IsBPlus;
+    }
 
     public void ShowStep(Step? step, string counter)
     {
@@ -67,7 +76,7 @@ namespace StepVisualizerGUI
       if (step is null)
       {
         _badge.Visible = false;
-        _title.Text = "Welcome! Let's build a B-tree one step at a time.";
+        _title.Text = $"Welcome! Let's build a {_treeName} one step at a time.";
         _detail.Text = "Type a number (or several, like 10 20 30) and press Insert. " +
           "Then press Next step ▶ to watch every comparison, move and split.";
         return;

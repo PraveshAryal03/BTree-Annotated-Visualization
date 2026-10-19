@@ -20,7 +20,7 @@ namespace BTreeStepper
         return new Operation("delete", key, root, root, rec.Freeze());
       }
 
-      Descent found = Descender.Walk(rec, root, key, "delete");
+      Descent found = Descender.Walk(rec, root, key, "delete", rules.IsBPlus);
       if (found.FoundIndex is not int index)
       {
         rec.Add(new Step(root, Phase.NotFound, $"{key} is not in the tree",
@@ -41,6 +41,8 @@ namespace BTreeStepper
         (tree, leafPath) = ReplaceWithPredecessor(rec, root, found.Path, index, key);
       }
       StepNode? result = FixUnderflow(rec, tree, leafPath, rules);
+      if (rules.IsBPlus)
+        result = RefreshSignpost(rec, result, key);
       return rec.Finish("delete", key, root, result, rules);
     }
 
@@ -98,7 +100,7 @@ namespace BTreeStepper
       {
         StepNode node = TreePaths.NodeAt(tree, path);
         if (path.IsRoot)
-          return FixRoot(rec, tree);
+          return FixRoot(rec, tree, rules);
         if (node.Keys.Length >= rules.MinKeys)
         {
           rec.Add(new Step(tree, Phase.Check, $"{node.Label()} has enough keys",
@@ -115,11 +117,13 @@ namespace BTreeStepper
         StepNode? repaired = TryBorrow(rec, tree, path, rules);
         if (repaired is not null)
           return repaired;
-        (tree, path) = Merge(rec, tree, path);
+        (tree, path) = rules.IsBPlus && node.IsLeaf
+          ? MergeLeavesBPlus(rec, tree, path)
+          : Merge(rec, tree, path);
       }
     }
 
-    private static StepNode? FixRoot(Recorder rec, StepNode tree)
+    private static StepNode? FixRoot(Recorder rec, StepNode tree, Rules rules)
     {
       if (!tree.Keys.IsEmpty)
       {
@@ -139,7 +143,7 @@ namespace BTreeStepper
       StepNode newRoot = tree.Children[0];
       rec.Add(new Step(newRoot, Phase.Merge, "The root is empty, so its only child becomes the root",
         "After the merge the old root has no keys left. We drop it and the tree becomes one " +
-        "level shorter. This is the only way a B-tree shrinks.")
+        $"level shorter. This is the only way a {rules.TreeName} shrinks.")
       { Focus = NodePath.Root });
       return newRoot;
     }
@@ -162,7 +166,9 @@ namespace BTreeStepper
               "without breaking the rule itself.")
         { Focus = parentPath.Child(sibIndex), Warn = ImmutableArray.Create(path) });
         if (spare)
-          return Borrow(rec, tree, path, side == "left");
+          return rules.IsBPlus && sibling.IsLeaf
+            ? BorrowLeafBPlus(rec, tree, path, side == "left")
+            : Borrow(rec, tree, path, side == "left");
       }
       return null;
     }

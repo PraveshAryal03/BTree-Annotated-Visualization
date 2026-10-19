@@ -25,6 +25,7 @@ namespace StepVisualizerGUI
       LineAlignment = StringAlignment.Center,
     };
     private Step? _step;
+    private TreeKind _kind;
 
     public TreeCanvas()
     {
@@ -34,9 +35,10 @@ namespace StepVisualizerGUI
       BorderStyle = BorderStyle.FixedSingle;
     }
 
-    public void ShowStep(Step? step)
+    public void ShowStep(Step? step, TreeKind kind)
     {
       _step = step;
+      _kind = kind;
       Invalidate();
     }
 
@@ -58,6 +60,8 @@ namespace StepVisualizerGUI
       Dictionary<NodePath, NodeBox> boxes = TreeLayout.Compute(_step.Tree);
       FitToPanel(g, boxes.Values);
       DrawEdges(g, boxes, _step);
+      if (_kind == TreeKind.BPlusTree)
+        DrawLeafLinks(g, _step.Tree, boxes, _step.LinkTo);
       foreach ((NodePath path, NodeBox box) in boxes)
         DrawNode(g, path, box, _step);
       if (_step.Focus is not null && boxes.TryGetValue(_step.Focus, out NodeBox? focusBox))
@@ -95,15 +99,36 @@ namespace StepVisualizerGUI
       }
     }
 
+    /// <summary>B+ tree leaves are linked left to right; draw those links as dashed arrows.</summary>
+    private static void DrawLeafLinks(Graphics g, StepNode tree, Dictionary<NodePath, NodeBox> boxes,
+      NodePath? activeLink)
+    {
+      List<NodePath> leaves = StepAlgorithms.LeafPaths(tree, NodePath.Root);
+      for (int i = 0; i + 1 < leaves.Count; i++)
+      {
+        NodeBox from = boxes[leaves[i]], to = boxes[leaves[i + 1]];
+        bool active = leaves[i + 1].Equals(activeLink);
+        float y = from.Y + TreeLayout.CellHeight / 2;
+        using var pen = new Pen(active ? Theme.Focus : Theme.LeafLink, active ? 3.5f : 1.5f)
+        {
+          DashStyle = active ? DashStyle.Solid : DashStyle.Dash,
+          CustomEndCap = new AdjustableArrowCap(4, 4),
+        };
+        g.DrawLine(pen, from.X + from.Width + 4, y, to.X - 5, y);
+      }
+    }
+
     private void DrawNode(Graphics g, NodePath path, NodeBox box, Step step)
     {
       var marked = step.Marked.Where(c => c.Path.Equals(path)).Select(c => c.Index).ToHashSet();
       int? compare = path.Equals(step.Focus) ? step.CompareIndex : null;
       using var border = new Pen(Theme.NodeBorder, 1);
       using var textBrush = new SolidBrush(Theme.Text);
+      bool signpost = _kind == TreeKind.BPlusTree && !TreePaths.NodeAt(step.Tree!, path).IsLeaf;
+      Color plain = signpost ? Theme.Signpost : Theme.NodeFill;
       for (int i = 0; i < box.Keys.Count; i++)
       {
-        Color fill = i == compare ? Theme.Compare : marked.Contains(i) ? Theme.Marked : Theme.NodeFill;
+        Color fill = i == compare ? Theme.Compare : marked.Contains(i) ? Theme.Marked : plain;
         var cell = new RectangleF(box.CellX(i), box.Y, TreeLayout.CellWidth, TreeLayout.CellHeight);
         using var fillBrush = new SolidBrush(fill);
         g.FillRectangle(fillBrush, cell);

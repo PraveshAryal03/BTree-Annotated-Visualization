@@ -18,11 +18,11 @@ namespace BTreeStepper
         return rec.Finish("insert", key, root, tree, rules);
       }
 
-      Descent found = Descender.Walk(rec, root, key, "insert");
+      Descent found = Descender.Walk(rec, root, key, "insert", rules.IsBPlus);
       if (found.FoundIndex is not null)
       {
         rec.Add(new Step(root, Phase.Done, $"{key} is already in the tree",
-          "This B-tree stores each key only once, so nothing changes.")
+          $"This {rules.TreeName} stores each key only once, so nothing changes.")
         { Focus = found.Path, CompareIndex = found.FoundIndex });
         return new Operation("insert", key, root, root, rec.Freeze());
       }
@@ -72,9 +72,13 @@ namespace BTreeStepper
           $"Too many keys: {node.Label()} has {node.Keys.Length}",
           $"Order {rules.Order} allows at most {rules.MaxKeys} keys in a node, so this node " +
           "is overfull and must be split into two nodes. " +
-          $"The middle key, {node.Keys[mid]}, is the one that will move up.")
+          (rules.IsBPlus && node.IsLeaf
+            ? $"Its first key in the right half, {node.Keys[mid]}, will be COPIED up as a signpost."
+            : $"The middle key, {node.Keys[mid]}, is the one that will move up."))
         { Focus = path, CompareIndex = mid, Warn = ImmutableArray.Create(path) });
-        (tree, path) = Split(rec, tree, path);
+        (tree, path) = rules.IsBPlus && node.IsLeaf
+          ? SplitLeafBPlus(rec, tree, path)
+          : Split(rec, tree, path);
       }
     }
 

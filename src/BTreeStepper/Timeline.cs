@@ -90,5 +90,19 @@ namespace BTreeStepper
       }
       return keys;
     }
+
+    /// <summary>Parse the two ends of a range, e.g. "20" and "50".</summary>
+    /// <exception cref="FormatException">With a message that can be shown to the learner.</exception>
+    public static (int Low, int High) ParseRange(string fromText, string toText)
+    {
+      if (string.IsNullOrWhiteSpace(fromText) || string.IsNullOrWhiteSpace(toText))
+        throw new FormatException("Type both ends of the range, for example 20 to 50.");
+      List<int> from = Parse(fromText), to = Parse(toText);
+      if (from.Count != 1 || to.Count != 1)
+        throw new FormatException("Each end of the range must be a single number.");
+      if (from[0] > to[0])
+        throw new FormatException($"The range must go from small to big: {from[0]} is bigger than {to[0]}.");
+      return (from[0], to[0]);
+    }
   }
 }

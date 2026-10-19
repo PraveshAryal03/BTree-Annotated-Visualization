@@ -11,10 +11,7 @@ namespace StepVisualizerGUI
   {
     private const int DefaultOrder = 3;
 
-    private readonly ComboBox _orderBox = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 50 };
-    private readonly Label _orderHint = AutoLabel("");
-    private readonly TextBox _valueBox = new() { Width = 180, PlaceholderText = "e.g. 50  or  10 20 30" };
-    private readonly Label _errorLabel = AutoLabel("");
+    private readonly InputBar _inputBar;
     private readonly TreeCanvas _canvas = new() { Dock = DockStyle.Fill };
     private readonly ListBox _historyList = new() { Dock = DockStyle.Fill, IntegralHeight = false };
     private readonly ListBox _stepsList = new() { Dock = DockStyle.Fill, IntegralHeight = false, HorizontalScrollbar = true };
@@ -45,10 +42,10 @@ namespace StepVisualizerGUI
       MinimumSize = new Size(900, 600);
       KeyPreview = true;
 
+      _inputBar = new InputBar(_timeline.Rules);
       BuildLayout();
       WireEvents();
       _narration.SetRules(_timeline.Rules);
-      ShowOrderHint(DefaultOrder);
       Refresh_();
     }
 
@@ -65,19 +62,6 @@ namespace StepVisualizerGUI
 
     private void BuildLayout()
     {
-      for (int order = Rules.MinOrder; order <= Rules.MaxOrder; order++)
-        _orderBox.Items.Add(order);
-      _orderBox.SelectedItem = DefaultOrder;
-      _errorLabel.ForeColor = Theme.ErrorText;
-
-      var inputBar = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = false };
-      inputBar.Controls.AddRange(new Control[]
-      {
-        AutoLabel("Order:"), _orderBox, _orderHint, Spacer(16), AutoLabel("Value:"), _valueBox,
-        OperationButton("Insert", "insert"), OperationButton("Delete", "delete"),
-        OperationButton("Search", "search"), ClearButton(), _errorLabel,
-      });
-
       var sidebar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4 };
       sidebar.RowStyles.Add(new RowStyle(SizeType.AutoSize));
       sidebar.RowStyles.Add(new RowStyle(SizeType.Percent, 30));
@@ -118,7 +102,7 @@ namespace StepVisualizerGUI
       root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
       root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
       root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-      root.Controls.Add(inputBar);
+      root.Controls.Add(_inputBar);
       root.Controls.Add(split);
       root.Controls.Add(_narration);
       root.Controls.Add(navBar);
@@ -131,34 +115,15 @@ namespace StepVisualizerGUI
     private static Label BoldLabel(string text) =>
       new() { Text = text, AutoSize = true, Font = new Font(Theme.FontFamily, 9.5f, FontStyle.Bold) };
 
-    private static Control Spacer(int width) => new Panel { Width = width, Height = 1 };
-
     private static Button NavButton(string text) =>
       new() { Text = text, AutoSize = true, Padding = new Padding(6, 2, 6, 2) };
 
-    private Button OperationButton(string text, string kind)
-    {
-      var button = new Button { Text = text, AutoSize = true };
-      button.Click += (_, _) => RunOperation(kind, _valueBox.Text);
-      return button;
-    }
-
-    private Button ClearButton()
-    {
-      var button = new Button { Text = "Clear tree", AutoSize = true };
-      button.Click += (_, _) => ClearTree();
-      return button;
-    }
-
     private void WireEvents()
     {
-      _valueBox.KeyDown += (_, e) =>
-      {
-        if (e.KeyCode != Keys.Enter) return;
-        e.SuppressKeyPress = true;
-        RunOperation("insert", _valueBox.Text);
-      };
-      _orderBox.SelectedIndexChanged += (_, _) => ChangeOrder((int)_orderBox.SelectedItem!);
+      _inputBar.OperationRequested += RunOperation;
+      _inputBar.RangeRequested += RunRangeOperation;
+      _inputBar.RulesRequested += ChangeRules;
+      _inputBar.ClearRequested += ClearTree;
       _restartButton.Click += (_, _) => MoveTo(_timeline.ToOperationStart());
       _backButton.Click += (_, _) => MoveTo(_timeline.Back());
       _nextButton.Click += (_, _) => MoveTo(_timeline.Forward());
@@ -203,25 +168,59 @@ namespace StepVisualizerGUI
       }
       catch (FormatException error)
       {
-        _errorLabel.Text = error.Message;
+        _inputBar.ShowError(error.Message);
         return;
       }
-      _errorLabel.Text = "";
-      _valueBox.Clear();
+      AddOperations(keys.Select(key => (Func<Timeline, Operation>)(t => kind switch
+      {
+        "insert" => StepAlgorithms.Insert(t.LatestTree, key, t.Rules),
+        "delete" => StepAlgorithms.Delete(t.LatestTree, key, t.Rules),
+        "search" => StepAlgorithms.Search(t.LatestTree, key, t.Rules),
+        _ => throw new ArgumentException($"Unknown operation '{kind}'.", nameof(kind)),
+      })));
+    }
+
+    /// <summary>"search range": one walk through the range. "delete range": that
+    /// walk, followed by one delete per key it found.</summary>
+    public void RunRangeOperation(string kind, string fromText, string toText)
+    {
+      int low, high;
+      try
+      {
+        (low, high) = KeyParser.ParseRange(fromText, toText);
+      }
+      catch (FormatException error)
+      {
+        _inputBar.ShowError(error.Message);
+        return;
+      }
+      var steps = new List<Func<Timeline, Operation>>
+      {
+        t => StepAlgorithms.RangeSearch(t.LatestTree, low, high, t.Rules),
+      };
+      if (kind == "delete range")
+      {
+        List<int> doomed = StepAlgorithms.KeysInRange(_timeline.LatestTree, low, high, _timeline.Rules);
+        if (doomed.Count == 0)
+        {
+          _inputBar.ShowError($"There are no keys between {low} and {high} to delete.");
+          return;
+        }
+        steps.AddRange(doomed.Select(key =>
+          (Func<Timeline, Operation>)(t => StepAlgorithms.Delete(t.LatestTree, key, t.Rules))));
+      }
+      AddOperations(steps);
+    }
+
+    /// <summary>Run each operation on the latest tree, then show the first new step.</summary>
+    private void AddOperations(IEnumerable<Func<Timeline, Operation>> operations)
+    {
+      _inputBar.ClearInputs();
       StopPlaying();
       int firstNew = _timeline.Operations.Length;
       Timeline timeline = _timeline;
-      foreach (int key in keys)
-      {
-        Operation op = kind switch
-        {
-          "insert" => StepAlgorithms.Insert(timeline.LatestTree, key, timeline.Rules),
-          "delete" => StepAlgorithms.Delete(timeline.LatestTree, key, timeline.Rules),
-          "search" => StepAlgorithms.Search(timeline.LatestTree, key),
-          _ => throw new ArgumentException($"Unknown operation '{kind}'.", nameof(kind)),
-        };
-        timeline = timeline.Add(op);
-      }
+      foreach (Func<Timeline, Operation> run in operations)
+        timeline = timeline.Add(run(timeline));
       MoveTo(timeline.GoTo(firstNew, 0));
     }
 
@@ -231,16 +230,15 @@ namespace StepVisualizerGUI
       Refresh_();
     }
 
-    private void ChangeOrder(int order)
+    public void ChangeRules(Rules rules)
     {
-      if (order == _timeline.Rules.Order) return;
       if (!_timeline.Operations.IsEmpty
-          && !Confirm("Changing the order starts a new, empty tree. Continue?"))
+          && !Confirm("Changing the tree type or order starts a new, empty tree. Continue?"))
       {
-        _orderBox.SelectedItem = _timeline.Rules.Order; // handler returns early: same order
+        _inputBar.ShowRules(_timeline.Rules);
         return;
       }
-      Reset(new Rules(order));
+      Reset(rules);
     }
 
     private void ClearTree()
@@ -255,17 +253,16 @@ namespace StepVisualizerGUI
       _timeline = new Timeline(rules);
       _shownOpIndex = -2;
       _shownOpCount = -1;
-      ShowOrderHint(rules.Order);
+      _inputBar.ShowRules(rules);
+      _inputBar.ClearInputs();
       _narration.SetRules(rules);
+      Text = rules.IsBPlus ? "B+ Tree Step-by-Step Visualizer" : "B-Tree Step-by-Step Visualizer";
       Refresh_();
     }
 
     private bool Confirm(string question) =>
       MessageBox.Show(this, question, "Please confirm", MessageBoxButtons.YesNo,
         MessageBoxIcon.Question) == DialogResult.Yes;
-
-    private void ShowOrderHint(int order) =>
-      _orderHint.Text = $"(max {new Rules(order).MaxKeys} keys per node)";
 
     private int SpeedToInterval() => _speed.Maximum + _speed.Minimum - _speed.Value;
 
@@ -296,7 +293,7 @@ namespace StepVisualizerGUI
       string counter = op is null ? "" :
         $"Operation {t.OpIndex + 1} of {t.Operations.Length}: {op.Name}   ·   " +
         $"Step {t.StepIndex + 1} of {op.Steps.Length}";
-      _canvas.ShowStep(t.CurrentStep);
+      _canvas.ShowStep(t.CurrentStep, t.Rules.Kind);
       _narration.ShowStep(t.CurrentStep, counter);
       RefreshLists(t);
 

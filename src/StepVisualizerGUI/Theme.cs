@@ -18,6 +18,8 @@ namespace StepVisualizerGUI
     public static readonly Color Marked = ColorTranslator.FromHtml("#86efac");  // key just added/moved
     public static readonly Color Warn = ColorTranslator.FromHtml("#dc2626");    // node breaking a rule
     public static readonly Color ErrorText = ColorTranslator.FromHtml("#b91c1c");
+    public static readonly Color Signpost = ColorTranslator.FromHtml("#e8edf7"); // B+ internal keys
+    public static readonly Color LeafLink = ColorTranslator.FromHtml("#7c8aa5");
 
     public const string FontFamily = "Segoe UI";
 
@@ -35,6 +37,7 @@ namespace StepVisualizerGUI
       [Phase.Found] = "#15803d",
       [Phase.NotFound] = "#b91c1c",
       [Phase.Done] = "#15803d",
+      [Phase.FollowLink] = "#0e7490",
     };
 
     public static Color ForPhase(Phase phase) => ColorTranslator.FromHtml(PhaseColors[phase]);
@@ -43,6 +46,7 @@ namespace StepVisualizerGUI
     {
       Phase.MoveDown => "MOVE DOWN",
       Phase.NotFound => "NOT FOUND",
+      Phase.FollowLink => "FOLLOW LINK",
       _ => phase.ToString().ToUpperInvariant(),
     };
   }
