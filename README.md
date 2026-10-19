@@ -14,6 +14,18 @@ B-Trees and B+Trees are self-balancing tree data structures widely used in datab
 - Differentiate between non-leaf and leaf nodes
 - Animated representation of changes during tree operations
 
+# Step-by-Step B-Tree Visualizer (new)
+A second, learner-focused GUI in `src/StepVisualizerGUI`. Press **Next step ▶** to see
+every comparison, move down a pointer, split, borrow and merge, each with a plain-English
+explanation. It uses **order m** (max children per node), so order 3 splits on the 3rd key.
+
+```
+dotnet run --project src/StepVisualizerGUI
+```
+
+See [docs/STEP_VISUALIZER.md](docs/STEP_VISUALIZER.md) for how it works and which issues
+from the original GUI it fixes.
+
 # Project Structure
 - /src: Contains the source code for the B-Tree and B+Tree visualizations.
 - /docs: Documentation files, including user guides and developer documentation.
