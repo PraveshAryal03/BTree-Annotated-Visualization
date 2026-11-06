@@ -74,9 +74,14 @@ class Timeline:
             raise IndexError("step index out of range")
         return replace(self, op_index=op_index, step_index=step_index)
 
-    def to_operation_start(self) -> "Timeline":
-        return replace(self, step_index=0) if self.operations else self
+    def to_start(self) -> "Timeline":
+        """Jump to the very first step of the very first operation."""
+        return replace(self, op_index=0, step_index=0) if self.operations else self
 
-    def to_operation_end(self) -> "Timeline":
-        op = self.current_operation
-        return replace(self, step_index=len(op.steps) - 1) if op else self
+    def to_end(self) -> "Timeline":
+        """Jump to the very last step of the very last operation."""
+        if not self.operations:
+            return self
+        last = len(self.operations) - 1
+        return replace(self, op_index=last,
+                       step_index=len(self.operations[last].steps) - 1)

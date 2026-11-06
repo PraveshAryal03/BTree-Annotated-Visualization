@@ -63,8 +63,8 @@ class MainWindow(QMainWindow):
         self.input_bar.clear_requested.connect(self.clear_tree)
         self.nav.forward.connect(lambda: self._move(self.timeline.forward()))
         self.nav.back.connect(lambda: self._move(self.timeline.back()))
-        self.nav.restart.connect(lambda: self._move(self.timeline.to_operation_start()))
-        self.nav.to_end.connect(lambda: self._move(self.timeline.to_operation_end()))
+        self.nav.restart.connect(lambda: self._move(self.timeline.to_start()))
+        self.nav.to_end.connect(lambda: self._move(self.timeline.to_end()))
         self.nav.play_toggled.connect(self._toggle_play)
         self.nav.speed_changed.connect(lambda ms: self._timer.setInterval(ms))
         self.sidebar.step_chosen.connect(lambda o, s: self._move(self.timeline.goto(o, s)))
@@ -163,6 +163,6 @@ class MainWindow(QMainWindow):
         self.tree_view.show_step(step, t.rules)
         self.narration.show_step(step, counter)
         self.sidebar.show_timeline(t)
-        self.nav.set_enabled(t.can_go_back, t.can_go_forward, op is not None)
+        self.nav.set_enabled(t.can_go_back, t.can_go_forward)
         has_range = algorithms_for(t.rules.kind).range_search is not None
         self.input_bar.set_range_enabled(has_range and t.latest_tree is not None)
