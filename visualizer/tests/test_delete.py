@@ -71,3 +71,36 @@ def test_random_deletes_keep_tree_valid(order):
         assert_valid(tree, rules)
         assert set(all_keys(tree)) == remaining
     assert tree is None
+
+
+def _all_delete_steps(order):
+    rng = random.Random(order)
+    keys = rng.sample(range(1, 300), 60)
+    rules, tree = Rules(order), build(keys, order)
+    for key in rng.sample(keys, len(keys)):
+        op = delete(tree, key, rules)
+        yield from op.steps
+        tree = op.after
+
+
+@pytest.mark.parametrize("order", [3, 4, 5, 6, 7])
+def test_delete_narration_has_no_lazy_plurals(order):
+    for step in _all_delete_steps(order):
+        assert "(s)" not in step.title + step.detail, step.detail
+
+
+@pytest.mark.parametrize("order", [3, 4, 5, 6, 7])
+def test_delete_never_repeats_a_step_word_for_word(order):
+    previous = None
+    for step in _all_delete_steps(order):
+        text = (step.title, step.detail)
+        assert text != previous, f"repeated step: {step.title}"
+        previous = text
+
+
+def test_predecessor_walk_names_each_node():
+    tree = build(range(10, 300, 10), order=3)     # deep enough for a multi-level walk
+    op = delete(tree, tree.keys[0], Rules(3))
+    walk = [s for s in op.steps if s.title.startswith("Keep going right")]
+    assert len(walk) >= 2
+    assert all("[" in s.title for s in walk)
