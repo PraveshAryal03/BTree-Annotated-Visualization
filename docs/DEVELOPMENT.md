@@ -1,128 +1,80 @@
 # Development Guide
 
-How to build, test and verify this project. Written for the CS 4488 team
-extending the inherited B-Tree / B+Tree visualization.
+How to run, test and contribute to the visualizer. Everything below runs from
+the `visualizer/` folder.
 
-## Prerequisites
+## Setup
 
-- .NET SDK 8.0 or newer. `global.json` pins the minimum to 8.0 but rolls
-  forward, so a newer SDK (10.x) also works.
-- **Running the GUI requires Windows.** See "Working on macOS or Linux" below.
-
-## Projects
-
-| Path | Target | Notes |
-|------|--------|-------|
-| `src/BTree-Visualization` | `net8.0` | B-Tree core. Cross-platform. |
-| `src/BPlusTree-Visualization` | `net8.0` | B+Tree core. Cross-platform. |
-| `src/gui` | `net8.0-windows` | WinForms GUI. **Windows only to run.** |
-| `tests` | `net8.0` | NUnit suite. Cross-platform. |
-
-## Building
-
-Whole solution (Windows):
-
-```
-dotnet build BTree-Visualization.sln
+```bash
+cd visualizer
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+source .venv/bin/activate       # macOS / Linux
+pip install -e ".[dev]"
 ```
 
-Just the tree cores (any OS):
+Python 3.11 or newer. Works on Windows, macOS and Linux.
 
-```
-dotnet build src/BTree-Visualization/BTree-Visualization.csproj
-dotnet build src/BPlusTree-Visualization/BPlusTree-Visualization.csproj
-```
+## Run
 
-## Testing
-
-The full suite is 70 tests and takes roughly **22 minutes**. Almost all of that
-comes from just 13 tests: `RangeTests` (two fixtures of 10,000 keys each) and
-`BPlusStressTests`. The other 57 tests finish in well under a second, so most of
-the time you want the fast subset, which is what CI runs on every push:
-
-```
-dotnet test tests/tests.csproj \
-  --filter "FullyQualifiedName!~RangeTests&FullyQualifiedName!~BPlusStressTests"
+```bash
+python -m btree_stepper
 ```
 
-Measured: 57 passed in 628 ms for the fast subset. The full run (measured at
-67 tests, before `ThreadTests` was revived) took 21m 48s.
+## Test
 
-Full suite, when you need it (before a snapshot upload, for example):
-
-```
-dotnet test tests/tests.csproj
+```bash
+pytest --cov=btree_stepper --cov-report=term-missing
 ```
 
-### Benchmark and threading tests
+The whole suite takes a few seconds. UI tests run without opening a window
+(`QT_QPA_PLATFORM=offscreen` is set in `tests/test_ui.py`). CI fails below
+80% coverage.
 
-`BenchMarkTests` (`tests/ScientificMethod.cs`) has its `[TestFixture]`
-attributes commented out and contributes no tests. It is **not merely dormant:
-it deadlocks**. `Setup()` builds the tree over an output buffer with
-`BoundedCapacity = 20` and seeds 1,000,000 keys, but only starts the consumer
-that drains that buffer *after* the seeding loop — so the tree blocks on a full
-buffer and never returns. Because this happens in `[SetUp]`, it affects every
-test in the fixture regardless of `[TestCase]` size.
+Name new test files after your tree kind, for example
+`tests/bplus/test_bplus_insert.py`. Pytest needs every test file name to be
+unique across folders.
 
-**Do not re-enable those attributes without fixing that first** — the suite will
-hang rather than fail. The file is kept because its node-count column is the
-measurement needed to compare B-tree against B*Tree occupancy. The header
-comment in the file records the diagnosis and what a fix requires.
+## Who owns what
 
-`ThreadTests` (`tests/ThreadTest.cs`) had a similar shape of problem and was
-reworked successfully — use it as the pattern for fixing `BenchMarkTests`. It
-is active again and runs in the fast subset: it checks that every command's
-status messages arrive in a valid order, against a DFA built from the current
-engine, at degrees 3, 4 and 30, in well under a second.
+| Area | Owner | Files |
+|------|-------|-------|
+| Shared contract, UI, CI, docs | Team lead | `core/steps.py`, `core/node.py`, `core/descend.py`, `core/timeline.py`, `core/registry.py`, `core/stubs.py`, `ui/`, `tests/helpers.py` |
+| B-tree | Team lead | `core/btree/` |
+| B+ tree | B+ owner | `core/bplus/`, `tests/bplus/` |
+| B* tree | B* owner | `core/bstar/`, `tests/bstar/`, `docs/BStarTree_Design.md` |
 
-**If you add or reorder a `NodeStatus` send in the B-Tree engine, update
-`DefineStatusPrecedence` in that file or this test will fail.**
+Work only inside your own files. To change the shared contract, ask the team
+lead, who makes it as one small PR. The single exception: when your tree is
+ready, change its entry in `core/registry.py` to point at your functions.
 
-## Working on macOS or Linux
+## The contract in one paragraph
 
-The GUI targets `net8.0-windows`, so by default the SDK refuses to build it off
-Windows with error `NETSDK1100`. You can still **compile-check** it — which is
-enough to catch broken `Form1.cs` edits before they reach CI — by enabling
-Windows targeting:
+Every algorithm takes an immutable `Node` tree and returns an `Operation`
+holding a tuple of `Step`s. Each step is one click of **Next**: it carries its
+own snapshot of the tree, a phase badge, a title (what happened) and a detail
+(why), and paths saying which node to point at (`focus`), which nodes take
+part (`group`), which keys just moved (`marked`), which nodes break a rule
+(`warn`) and which leaf link is being followed (`link`). Nothing is ever
+mutated. Build new nodes with `replace_at` instead. See `core/steps.py`.
 
-```
-dotnet build "src/gui/B+TreeVisualizationGUI.csproj" -p:EnableWindowsTargeting=true
-```
+## Conventions
 
-This downloads the Windows Desktop reference assemblies and compiles the code.
-It does **not** let you run the application; WinForms needs a real Windows host.
-To actually launch and demo the visualization you need Windows (a lab machine, a
-VM, or Parallels).
+- **Order m** everywhere: at most m children and m − 1 keys per node.
+  Orders 3 to 7. Never use minimum degree t.
+- Frozen dataclasses and tuples only.
+- Functions under 50 lines, files under 400 lines.
+- Name nodes in narration by their keys, e.g. `[40 | 70]`.
+- Commit messages: `feat:`, `fix:`, `test:`, `docs:`, `refactor:`, `ci:`.
+
+## Branching and pull requests
+
+- Branch from `main`: `feature/<topic>` or `fix/<topic>`.
+- Small PRs into `main`, at least one review, and CI must pass.
+- Before opening a PR, run the app and step through your change yourself.
+  Narration that reads fine in a test can read badly on screen.
 
 ## Continuous integration
 
-Two workflows in `.github/workflows`:
-
-- **`build.yml`** — runs on every push and PR.
-  - `build` builds the whole solution, including the WinForms GUI, on a
-    Windows runner. This is how we verify the GUI still compiles, since not
-    everyone on the team is on Windows.
-  - `fast-tests` runs the fast test subset on Linux.
-- **`full-tests.yml`** — the complete ~22 minute suite. Runs nightly, and can be
-  triggered by hand from the Actions tab. Run it manually before uploading a
-  bi-weekly snapshot.
-
-## Where narration text lives
-
-The step descriptions shown in the GUI's description panel all live in
-`src/gui/StepDescriptions.cs`, one method per status message (for example
-`StepDescriptions.Split`, `StepDescriptions.UnderFlow`). Write new or changed
-insertion, search and deletion annotation text there. `Form1.cs` should only
-pick which method to call from its `ProcessFeedback` switch and pass in the
-values from the status message; keep narration strings out of `Form1.cs`.
-
-## Branching
-
-Per `CODING_STANDARDS.md`, use meaningful branch names. Current working
-branches are per-developer (`Sauravdev`, `Pravesh_dev`, `Himanshu_dev`) with
-`main` as the integration branch.
-
-> **Heads up:** GUI work still converges on `src/gui/Form1.cs` (the
-> `ProcessFeedback` switch) and `src/gui/Form1.Designer.cs`. Several open
-> issues touch the same files, so pull from `main` often and push small commits
-> to keep conflicts manageable.
+`.github/workflows/python.yml` runs the test suite with coverage on Python
+3.11 and 3.13 for every push and pull request.

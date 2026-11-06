@@ -1,9 +1,25 @@
-# solution file is tracked so the project can be opened after cloning
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Editors and OS
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Left over from the C# version, in case an old branch is built locally
 **/bin/
 **/obj/
-**/build/
-a.out
-.vs
-.vscode
-.fake
+
 HIMANSHU_PRIVATE.md
