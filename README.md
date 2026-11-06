@@ -1,45 +1,74 @@
-# B-Tree and B+Tree-Visualization
-Welcome to the B-Tree and B+Tree Visualization project! This repository hosts a collaborative effort to implement visually engaging and interactive visualizations of B-Tree and B+Tree structures. The goal is to provide a comprehensive learning resource for understanding these fundamental data structures. This project is implemented as the CS4488 Capstone Project at Idaho State University.
+# Annotated B-Tree, B+ Tree and B* Tree Visualizer
 
-# Project Overview
+A teaching tool that shows **every single step** of insert, delete and search
+on a B-tree, a B+ tree and a B* tree. The learner presses **Next step ▶** and
+watches each comparison, each move down a pointer, and each split, borrow,
+merge and redistribution, with a plain-English explanation of *why* it
+happens and how the other tree variants would have done it differently.
 
-# What are B-Trees and B+Trees?
-B-Trees and B+Trees are self-balancing tree data structures widely used in databases and file systems for efficient storage and retrieval of data. This project aims to create intuitive visualizations that showcase the dynamic behavior of these trees during various operations such as insertion, deletion, and search.
+CS 4488 Capstone Project, Idaho State University (Team 3, Fall 2026).
+Built with **Python + Qt** ([PySide6](https://doc.qt.io/qtforpython-6/)).
 
-# Features
-- Visualize B-Tree and B+Tree operations
-- Step-by-step narration of insert, search and delete on both B-Tree and B+Tree, explaining each search step, split, merge and underflow as it happens
-- Range search and range delete on the B-Tree, also narrated (B+Tree mode has no range operations, so the range button is disabled there)
-- Allow user selection of the degree of the tree, for both B-Tree and B+Tree
-- Differentiate between non-leaf and leaf nodes
-- Animated representation of changes during tree operations
+## Run it
 
-# Project Structure
-- /src: Contains the source code for the B-Tree and B+Tree visualizations.
-- /docs: Documentation files, including user guides and developer documentation.
-- /tests: Unit tests for ensuring the reliability of the implementations.
+Requires Python 3.11 or newer.
 
-# Documentation
-Here is where the project management and other documentation documents can be linked.
+```bash
+cd visualizer
+python -m venv .venv
+# Windows:
+.venv\Scripts\activate
+# macOS / Linux:
+source .venv/bin/activate
 
-# Diagrams
-- Gantt Chart
-- Task Breakdown Diagram
-- Kanban Board
-- Use Case Diagram
-- Class Diagram
-- Sequence Diagram
-- Component Diagram
-- Entity-Relationship Diagram
-- Communication Diagram
-- Deployment Diagram
-- Class Diagram (detailed)
-- Activity Diagram
+pip install -e ".[dev]"
+python -m btree_stepper
+```
 
-# License
-This project is licensed under the MIT License. 
+See [visualizer/README.md](visualizer/README.md) for how to use the app.
 
-# Past Contributors
+## Status
+
+| Tree | Insert | Delete | Search | Range search |
+|------|--------|--------|--------|--------------|
+| B-tree  | done | done | done | — |
+| B+ tree | in progress | in progress | in progress | in progress |
+| B* tree | in progress | in progress | in progress | — |
+
+Until a tree kind is finished, its operations show a single "not implemented
+yet" step and leave the tree unchanged. Track the work in the GitHub issues.
+
+## Repository layout
+
+```
+visualizer/          the application (Python package, tests, app docs)
+  src/btree_stepper/
+    core/            pure Python, no Qt: trees and step recording
+      steps.py         shared contract: TreeKind, Rules, Phase, Step, Operation
+      registry.py      which algorithms run for each tree kind
+      btree/ bplus/ bstar/   one folder per tree kind
+    ui/              Qt widgets
+  tests/             pytest suite (core + offscreen UI smoke tests)
+docs/                design documents, reports and the team charter
+  DEVELOPMENT.md       how to test, branch and contribute
+  BStarTree_Design.md  B* tree rules and what the learner must be shown
+Diagrams/            UML diagrams from the earlier C# design
+```
+
+The original C# / WinForms version was removed from `main` when the project
+moved to Python. It is still in the git history, and the C# step visualizer
+with B+ tree mode is on the `feature/step-visualizer` branch.
+
+## Contributing
+
+Read [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) and
+[CODING_STANDARDS.md](CODING_STANDARDS.md) before opening a pull request.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+## Past contributors
 
 - Andreas Kramer
 - Tristan Anderson

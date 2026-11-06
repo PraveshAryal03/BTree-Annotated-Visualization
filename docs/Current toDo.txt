@@ -1,31 +1,21 @@
-As of 8 October 2026:
+As of 5 November 2026:
 
 Done:
--> Step narration for insert, search and delete on both B-Tree and B+Tree
-   (deletion annotations merged in PR #10; NodeDeleted narration and the
-   move of all narration text into src/gui/StepDescriptions.cs in PR #12)
--> ThreadTests reworked against the current engine and back in the fast test subset
--> CI: Windows solution build and fast tests on every push and PR,
-   full suite nightly (see docs/DEVELOPMENT.md)
--> Architecture diagrams (docs/Architecture_Diagrams.md) and the
-   B*Tree design (docs/BStarTree_Design.md)
+-> Project moved from C# / WinForms to Python + Qt (PySide6), in visualizer/
+-> B-tree: insert, delete and search, narrated step by step, with Previous,
+   Next, Restart, Skip, Auto-play and a clickable history
+-> Shared contract for three tree kinds (core/steps.py, core/registry.py)
+-> CI: pytest with an 80% coverage gate on every push and PR
+-> Old C# code removed from main (kept in history and on the
+   feature/step-visualizer branch)
 
-In progress (open GitHub issues):
--> #7  Documentation and diagram audit
--> #8  GUI smoke-test pass: deletion annotations on both trees
--> #9  Final integration and PR into main
--> #14 Remove duplicate btnNext initialization in Form1.Designer.cs
--> #15 Fix GUI narration bugs from Windows visual pass
--> #16 Add Previous and Restart step-history controls
--> #17 Show step counter and active key in description header
--> #18 Draw B+Tree leaf sibling links in the GUI
--> #19 Replace chkBTreeTrue with a three-way tree-type selector
+In progress (see the GitHub issues for owners):
+-> Task A: UI for three tree kinds (type selector, signposts, leaf links,
+   group outlines, B* occupancy bars, range search), integration and docs
+-> Task B: B+ tree core (insert, delete, search, range search)
+-> Task C: B* tree core (redistribute, 2->3 split, 3->2 merge, root rule)
 
 Known limitations:
--> Range search and range delete are B-Tree only; the range button is
-   disabled in B+Tree mode
--> BenchMarkTests (tests/ScientificMethod.cs) stays disabled because its
-   setup deadlocks; see docs/DEVELOPMENT.md before re-enabling it
--> B*Tree is designed but not implemented
-
-For the current list and who owns each item, check the GitHub issues page.
+-> B+ tree and B* tree show a "not implemented yet" step until their cores
+   are merged
+-> Range search is planned for the B+ tree only
