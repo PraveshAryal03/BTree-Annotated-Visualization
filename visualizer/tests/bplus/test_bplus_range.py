@@ -57,6 +57,16 @@ def test_scan_stops_at_first_key_past_high():
     assert stop.focus == (1,) and stop.compare_index == 1
 
 
+def test_narration_stays_true_when_nothing_is_read_or_hopped():
+    tree = Node((20, 40), (Node((10,)), Node((20, 30)), Node((40, 50))))
+    within_one_leaf = range_search(tree, 20, 25, RULES)
+    assert "leaf links did" not in within_one_leaf.steps[-1].detail
+    collect = steps_in(within_one_leaf, Phase.COLLECT)[0]
+    assert "20 to 25" in collect.detail
+    hop = steps_in(range_search(tree, 15, 25, RULES), Phase.LEAF_HOP)[0]
+    assert "read all" not in hop.detail
+
+
 def test_low_above_every_key_in_its_leaf_hops_to_the_next_leaf():
     tree = Node((20,), (Node((10,)), Node((20, 30))))
     op = range_search(tree, 15, 20, RULES)
