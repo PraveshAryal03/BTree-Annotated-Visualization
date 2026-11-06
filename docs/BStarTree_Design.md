@@ -109,9 +109,29 @@ children:  ceil((2m - 1) / 3)  <=  c  <=  m
 keys:      c - 1
 ```
 
-The root is exempt and holds `2 <= c <= m` children once the tree is non-empty.
-
 For `m = 5`: non-root nodes hold 3 to 5 children, i.e. 2 to 4 keys.
+
+**The root is different.** It holds from 1 key up to
+
+```
+root_max_keys = 2 * floor((2m - 2) / 3)
+```
+
+| m | non-root keys | root keys |
+|---|---|---|
+| 3 | 1 – 2 | 1 – 2 |
+| 4 | 2 – 3 | 1 – 4 |
+| 5 | 2 – 4 | 1 – 4 |
+| 6 | 3 – 5 | 1 – 6 |
+| 7 | 4 – 6 | 1 – 8 |
+
+So for m = 4, 6 and 7 the root may hold more than `m - 1` keys. This closes a
+gap in the first draft of this document: if the root split 1→2 as soon as it
+went over `m - 1` keys, the two halves would sit *below* the B\* minimum (for
+m = 7, 7 keys split 3 + 4 against a minimum of 4). Letting the root fill to
+`root_max_keys` first means its split always leaves both halves at least
+`ceil((2m - 1) / 3) - 1` keys, i.e. about two-thirds full. In code this is
+`Rules(m, TreeKind.BSTAR).root_max_keys`.
 
 ### 5.2 Insertion
 
@@ -132,8 +152,23 @@ For `m = 5`: non-root nodes hold 3 to 5 children, i.e. 2 to 4 keys.
    c. The parent gained one child. If the parent is now overfull, repeat from
       (a) one level up.
 5. **Root special case.** The root has no sibling, so redistribution and a 2→3
-   split are both impossible. The root splits **1 → 2** exactly as in a B-tree,
-   and the tree gains one level. This is the only way a B\*Tree gets taller.
+   split are both impossible. The root splits **1 → 2** as in a B-tree, but
+   only once it goes **over `root_max_keys`** (not over `m - 1`). A leaf root
+   copies the first key of its right half up; an internal root moves its middle
+   key up. Both halves meet the B\* minimum. This is the only way a B\*Tree
+   gets taller.
+
+Details fixed by the implementation (`visualizer/src/btree_stepper/core/bstar/`):
+
+- **Redistribution** pools the two siblings and shares the keys as evenly as
+  possible, extra keys to the left. At leaf level the parent signpost becomes a
+  copy of the first key of the right leaf; at internal level the keys rotate
+  through the parent separator.
+- **2 → 3 split** uses the left sibling, or the right one when the node is its
+  parent's first child. Leaf level: `2m - 1` keys go into three leaves and the
+  one signpost becomes two copies. Internal level: `m + (m - 1)` keys plus the
+  separator make `2m`; two move up and `2m - 2` go into three nodes. Extra keys
+  go to the left nodes.
 
 ### 5.3 Deletion
 
@@ -149,6 +184,21 @@ For `m = 5`: non-root nodes hold 3 to 5 children, i.e. 2 to 4 keys.
    c. If the parent is now underfull, repeat one level up.
 4. **Root special case.** If the root ends with a single child, that child
    becomes the new root and the tree loses a level.
+
+Details fixed by the implementation:
+
+- After removing a key, any signpost still equal to it is replaced by the
+  smallest key on its right, so every signpost is a copy of a stored key.
+- **3 → 2 merge** takes one neighbour on each side, or the two nearest on one
+  side when the node is at the end of its parent.
+- **2 → 1 merge** is used only when the parent has just two children: at
+  order 3, or directly under a root with one key. The merged node then becomes
+  the root, and fits because of `root_max_keys` (for m = 7 it can hold 7 or 8
+  keys, more than `m - 1`).
+- **Three-way share.** At the end of a parent, the second neighbour was never
+  asked to lend and may have spare keys. If the three nodes then hold more than
+  two nodes can, they are shared evenly across the same three nodes instead of
+  merged. No node is freed.
 
 ---
 
