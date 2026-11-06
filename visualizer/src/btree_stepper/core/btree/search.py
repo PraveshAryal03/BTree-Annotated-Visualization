@@ -2,18 +2,19 @@
 
 from __future__ import annotations
 
-from .descend import descend
-from .node import Node
-from .steps import Operation, Phase, Recorder, Step
+from ..descend import descend
+from ..node import Node
+from ..steps import Operation, Phase, Recorder, Rules, Step
 
 
-def search(root: Node | None, key: int) -> Operation:
+def search(root: Node | None, key: int, rules: Rules) -> Operation:
+    """Find ``key``. ``rules`` is unused here; every tree kind shares this signature."""
     rec = Recorder()
     if root is None:
         rec.add(Step(tree=None, phase=Phase.NOT_FOUND,
                      title="The tree is empty",
                      detail=f"There are no keys, so {key} cannot be found."))
-        return Operation("search", key, root, root, rec.freeze())
+        return Operation("search", (key,), root, root, rec.freeze())
 
     found = descend(rec, root, key, "find")
     if found.found_index is None:
@@ -27,4 +28,4 @@ def search(root: Node | None, key: int) -> Operation:
                      title=f"Found {key}!",
                      detail="Notice we only visited one node per level. That is why "
                             "B-tree search is fast even for huge trees."))
-    return Operation("search", key, root, root, rec.freeze())
+    return Operation("search", (key,), root, root, rec.freeze())

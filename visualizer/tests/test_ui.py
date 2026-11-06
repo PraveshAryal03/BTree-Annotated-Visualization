@@ -75,6 +75,12 @@ def test_sidebar_click_jumps(window):
     assert window.timeline.step_index == 1
 
 
+def test_every_phase_has_a_badge_colour():
+    from btree_stepper.core import Phase
+    from btree_stepper.ui.theme import PHASE_COLORS
+    assert set(PHASE_COLORS) == set(Phase)
+
+
 def test_autoplay_stops_at_end(window):
     window.run_operation("insert", "1")
     window.nav.play_btn.setChecked(True)

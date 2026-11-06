@@ -19,8 +19,14 @@ class Descent:
     position: int            # where the key would go in that node
 
 
-def descend(rec: Recorder, root: Node, key: int, goal: str) -> Descent:
-    """Walk from the root toward ``key`` and record every decision."""
+def descend(rec: Recorder, root: Node, key: int, goal: str,
+            equal_goes_right: bool = False) -> Descent:
+    """Walk from the root toward ``key`` and record every decision.
+
+    With ``equal_goes_right`` (B+ and B* trees) a key equal to a signpost in
+    an internal node does not end the walk: the real key lives in a leaf, on
+    the signpost's right, so the walk keeps going down.
+    """
     rec.add(Step(
         tree=root, phase=Phase.START, focus=(),
         title=f"Start at the root {root.label()}",
@@ -30,7 +36,8 @@ def descend(rec: Recorder, root: Node, key: int, goal: str) -> Descent:
     path: Path = ()
     while True:
         node = node_at(root, path)
-        position, found = _compare_keys(rec, root, path, node, key)
+        signposts = equal_goes_right and not node.is_leaf
+        position, found = _compare_keys(rec, root, path, node, key, signposts)
         if found:
             return Descent(path, position, position)
         if node.is_leaf:
@@ -50,8 +57,17 @@ def descend(rec: Recorder, root: Node, key: int, goal: str) -> Descent:
 
 
 def _compare_keys(rec: Recorder, root: Node, path: Path, node: Node,
-                  key: int) -> tuple[int, bool]:
+                  key: int, signposts: bool = False) -> tuple[int, bool]:
     for i, k in enumerate(node.keys):
+        if key == k and signposts:
+            rec.add(Step(
+                tree=root, phase=Phase.COMPARE, focus=path, compare_index=i,
+                title=f"Compare {key} with {k}: equal, but {k} is only a signpost",
+                detail=f"In this tree every key lives in a leaf. The {k} here is a "
+                       f"copy meaning \"keys from {k} upward are on my right\", so "
+                       f"we keep going down on the right of {k}.",
+            ))
+            return i + 1, False
         if key == k:
             rec.add(Step(
                 tree=root, phase=Phase.COMPARE, focus=path, compare_index=i,
@@ -79,6 +95,9 @@ def _compare_keys(rec: Recorder, root: Node, path: Path, node: Node,
 
 def _direction_text(node: Node, position: int, key: int) -> str:
     keys = node.keys
+    if position > 0 and keys[position - 1] == key:
+        return (f"We follow the pointer to the RIGHT of the signpost {key}, because "
+                f"every key from {key} upward is down there — so the real {key} is too.")
     if position == 0:
         where = f"the pointer to the LEFT of {keys[0]}"
         why = f"every key down there is smaller than {keys[0]}"

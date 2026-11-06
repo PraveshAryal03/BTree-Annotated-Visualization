@@ -1,14 +1,14 @@
-"""Pure-Python B-tree logic. No Qt imports here, so it is easy to test."""
+"""Pure-Python tree logic. No Qt imports here, so it is easy to test."""
 
-from .delete import delete
-from .insert import insert
-from .node import Node, Path, all_keys, height, node_at
-from .search import search
-from .steps import MAX_ORDER, MIN_ORDER, Operation, Phase, Rules, Step
+from .btree import delete, insert, search
+from .node import Node, Path, all_keys, height, leaf_keys, leaf_paths, node_at
+from .registry import ALGORITHMS, TreeAlgorithms, algorithms_for
+from .steps import MAX_ORDER, MIN_ORDER, Operation, Phase, Rules, Step, TreeKind
 from .timeline import Timeline
 
 __all__ = [
-    "MAX_ORDER", "MIN_ORDER", "Node", "Operation", "Path", "Phase", "Rules",
-    "Step", "Timeline", "all_keys", "delete", "height", "insert", "node_at",
-    "search",
+    "ALGORITHMS", "MAX_ORDER", "MIN_ORDER", "Node", "Operation", "Path", "Phase",
+    "Rules", "Step", "Timeline", "TreeAlgorithms", "TreeKind", "algorithms_for",
+    "all_keys", "delete", "height", "insert", "leaf_keys", "leaf_paths",
+    "node_at", "search",
 ]

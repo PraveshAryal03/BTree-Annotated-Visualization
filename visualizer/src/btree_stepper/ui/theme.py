@@ -27,4 +27,10 @@ PHASE_COLORS = {
     Phase.FOUND: "#15803d",
     Phase.NOT_FOUND: "#b91c1c",
     Phase.DONE: "#15803d",
+    Phase.COPY_UP: "#0f766e",
+    Phase.LEAF_HOP: "#4f46e5",
+    Phase.COLLECT: "#15803d",
+    Phase.REDISTRIBUTE: "#0369a1",
+    Phase.SPLIT_2_TO_3: "#be123c",
+    Phase.MERGE_3_TO_2: "#a16207",
 }

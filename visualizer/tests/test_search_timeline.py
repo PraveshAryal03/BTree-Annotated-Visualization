@@ -6,9 +6,9 @@ from helpers import build
 
 def test_search_found_and_not_found():
     tree = build([10, 20, 30, 40, 50])
-    assert search(tree, 30).steps[-1].phase is Phase.FOUND
-    assert search(tree, 35).steps[-1].phase is Phase.NOT_FOUND
-    assert search(None, 1).steps[-1].phase is Phase.NOT_FOUND
+    assert search(tree, 30, Rules(3)).steps[-1].phase is Phase.FOUND
+    assert search(tree, 35, Rules(3)).steps[-1].phase is Phase.NOT_FOUND
+    assert search(None, 1, Rules(3)).steps[-1].phase is Phase.NOT_FOUND
 
 
 def make_timeline(keys):

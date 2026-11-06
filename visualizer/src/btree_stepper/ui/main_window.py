@@ -7,19 +7,13 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (QMainWindow, QMessageBox, QSplitter, QVBoxLayout,
                                QWidget)
 
-from btree_stepper.core import Rules, Timeline, delete, insert, search
+from btree_stepper.core import Rules, Timeline, algorithms_for
 from btree_stepper.core.parsing import parse_keys
 
 from .controls import DEFAULT_ORDER, InputBar, NavBar
 from .narration_panel import NarrationPanel
 from .sidebar import Sidebar
 from .tree_view import TreeView
-
-OPERATIONS = {
-    "insert": lambda tree, key, rules: insert(tree, key, rules),
-    "delete": lambda tree, key, rules: delete(tree, key, rules),
-    "search": lambda tree, key, rules: search(tree, key),
-}
 
 
 class MainWindow(QMainWindow):
@@ -84,8 +78,9 @@ class MainWindow(QMainWindow):
         self.nav.stop_playing()
         first_new = len(self.timeline.operations)
         timeline = self.timeline
+        run = getattr(algorithms_for(timeline.rules.kind), kind)
         for key in keys:
-            operation = OPERATIONS[kind](timeline.latest_tree, key, timeline.rules)
+            operation = run(timeline.latest_tree, key, timeline.rules)
             timeline = timeline.add(operation)
         self._move(timeline.goto(first_new, 0))
 

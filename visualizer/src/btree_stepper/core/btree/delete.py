@@ -10,9 +10,9 @@ Strategy (the one most textbooks use for order-m trees):
 
 from __future__ import annotations
 
-from .descend import descend
-from .node import Node, Path, node_at, replace_at
-from .steps import Operation, Phase, Recorder, Rules, Step, finish
+from ..descend import descend
+from ..node import Node, Path, node_at, replace_at
+from ..steps import Operation, Phase, Recorder, Rules, Step, finish
 
 
 def delete(root: Node | None, key: int, rules: Rules) -> Operation:
@@ -21,14 +21,14 @@ def delete(root: Node | None, key: int, rules: Rules) -> Operation:
         rec.add(Step(tree=None, phase=Phase.NOT_FOUND,
                      title="The tree is empty",
                      detail=f"There are no keys at all, so {key} cannot be deleted."))
-        return Operation("delete", key, root, root, rec.freeze())
+        return Operation("delete", (key,), root, root, rec.freeze())
 
     found = descend(rec, root, key, "delete")
     if found.found_index is None:
         rec.add(Step(tree=root, phase=Phase.NOT_FOUND, focus=found.path,
                      title=f"{key} is not in the tree",
                      detail="We reached a leaf without finding it, so nothing is deleted."))
-        return Operation("delete", key, root, root, rec.freeze())
+        return Operation("delete", (key,), root, root, rec.freeze())
 
     path, index = found.path, found.found_index
     if node_at(root, path).is_leaf:
@@ -36,8 +36,8 @@ def delete(root: Node | None, key: int, rules: Rules) -> Operation:
         leaf_path = path
     else:
         tree, leaf_path = _replace_with_predecessor(rec, root, path, index, key)
-    tree = _fix_underflow(rec, tree, leaf_path, rules)
-    return finish(rec, "delete", key, root, tree, rules)
+    after = _fix_underflow(rec, tree, leaf_path, rules)   # None if the last key went
+    return finish(rec, "delete", key, root, after, rules)
 
 
 def _remove_from_leaf(rec: Recorder, root: Node, path: Path, index: int, key: int) -> Node:

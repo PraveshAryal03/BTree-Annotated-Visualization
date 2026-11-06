@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from .descend import descend
-from .node import Node, Path, node_at, replace_at
-from .steps import Operation, Phase, Recorder, Rules, Step, finish
+from ..descend import descend
+from ..node import Node, Path, node_at, replace_at
+from ..steps import Operation, Phase, Recorder, Rules, Step, finish
 
 
 def insert(root: Node | None, key: int, rules: Rules) -> Operation:
@@ -27,7 +27,7 @@ def insert(root: Node | None, key: int, rules: Rules) -> Operation:
             title=f"{key} is already in the tree",
             detail="This B-tree stores each key only once, so nothing changes.",
         ))
-        return Operation("insert", key, root, root, rec.freeze())
+        return Operation("insert", (key,), root, root, rec.freeze())
 
     tree = _put_in_leaf(rec, root, found.path, found.position, key)
     tree = _split_while_full(rec, tree, found.path, rules)

@@ -60,6 +60,23 @@ def all_keys(root: Node | None) -> tuple[int, ...]:
     return result
 
 
+def leaf_paths(root: Node | None) -> tuple[Path, ...]:
+    """Paths of every leaf, left to right. In B+ and B* trees these are linked."""
+    if root is None:
+        return ()
+    if root.is_leaf:
+        return ((),)
+    return tuple((i,) + sub for i, child in enumerate(root.children)
+                 for sub in leaf_paths(child))
+
+
+def leaf_keys(root: Node | None) -> tuple[int, ...]:
+    """Keys stored in the leaves, left to right: every key of a B+ or B* tree."""
+    if root is None:
+        return ()
+    return tuple(k for path in leaf_paths(root) for k in node_at(root, path).keys)
+
+
 def height(root: Node | None) -> int:
     if root is None:
         return 0
