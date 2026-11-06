@@ -113,6 +113,15 @@ def test_bstar_uses_no_more_nodes_than_a_btree(order):
     assert count_nodes(bstar) <= count_nodes(btree)
 
 
+@pytest.mark.parametrize("order", range(3, 8))
+def test_bstar_uses_fewer_nodes_than_a_bplus_tree(order):
+    """Same layout, so this isolates what 2->3 splits and redistribution buy."""
+    keys = random.Random(order).sample(range(10_000), 500)
+    bstar = build(keys, order, TreeKind.BSTAR)
+    bplus = build(keys, order, TreeKind.BPLUS)
+    assert count_nodes(bstar) < count_nodes(bplus)
+
+
 def _fill(tree, r):
     """Average share of capacity used by the non-root nodes."""
     sizes = [len(n.keys) for child in tree.children for n in _walk(child)]
