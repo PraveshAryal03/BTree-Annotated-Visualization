@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from . import bplus, btree
+from . import bplus, bstar, btree
 from .node import Node, all_keys, leaf_keys
 from .steps import Operation, Rules, TreeKind
 from .stubs import accept_any, not_ready
@@ -41,9 +41,8 @@ ALGORITHMS: dict[TreeKind, TreeAlgorithms] = {
         range_search=bplus.range_search, validate=bplus.validate, stored_keys=leaf_keys,
     ),
     TreeKind.BSTAR: TreeAlgorithms(
-        insert=not_ready("insert"), delete=not_ready("delete"),
-        search=not_ready("search"), range_search=None,
-        validate=accept_any, stored_keys=leaf_keys,
+        insert=bstar.insert, delete=bstar.delete, search=bstar.search,
+        range_search=None, validate=bstar.validate, stored_keys=leaf_keys,
     ),
 }
 
