@@ -28,3 +28,23 @@ def parse_keys(text: str) -> list[int]:
             raise ValueError(f"{value} is out of range; use numbers {MIN_KEY}–{MAX_KEY}.")
         keys.append(value)
     return keys
+
+
+RANGE_EXAMPLE = "for example 10 40"
+
+
+def parse_range(text: str) -> tuple[int, int]:
+    """Parse ``"10 40"``, ``"10-40"`` or ``"10 to 40"`` into ``(10, 40)``.
+
+    Raises ValueError with a message that can be shown to the learner.
+    """
+    spaced = re.sub(r"(?<=\d)\s*(?:-|–|to)\s*(?=\d)", " ", text.strip())
+    if len([t for t in re.split(r"[\s,;]+", spaced) if t]) < 2:
+        raise ValueError(f"Type two numbers for the range, {RANGE_EXAMPLE}.")
+    keys = parse_keys(spaced)
+    if len(keys) != 2:
+        raise ValueError(f"A range needs exactly two numbers, {RANGE_EXAMPLE}.")
+    low, high = keys
+    if low > high:
+        raise ValueError(f"Put the smaller number first: {high} {low}.")
+    return low, high

@@ -13,6 +13,7 @@ from btree_stepper.core import Node, Path
 CELL_W = 46
 CELL_H = 38
 SIBLING_GAP = 28
+LINKED_GAP = 48   # wider, so leaf-link arrows fit between linked leaves
 LEVEL_GAP = 90
 
 
@@ -44,34 +45,35 @@ def node_width(node: Node) -> float:
     return max(1, len(node.keys)) * CELL_W
 
 
-def layout_tree(root: Node | None) -> dict[Path, Box]:
+def layout_tree(root: Node | None, gap: float = SIBLING_GAP) -> dict[Path, Box]:
+    """Place every node; ``gap`` is the space between neighbouring subtrees."""
     boxes: dict[Path, Box] = {}
     if root is not None:
-        _place(root, (), 0.0, 0, boxes)
+        _place(root, (), 0.0, 0, boxes, gap)
     return boxes
 
 
-def _subtree_width(node: Node) -> float:
+def _subtree_width(node: Node, gap: float) -> float:
     own = node_width(node)
     if node.is_leaf:
         return own
-    kids = sum(_subtree_width(c) for c in node.children)
-    kids += SIBLING_GAP * (len(node.children) - 1)
+    kids = sum(_subtree_width(c, gap) for c in node.children)
+    kids += gap * (len(node.children) - 1)
     return max(own, kids)
 
 
 def _place(node: Node, path: Path, left: float, depth: int,
-           boxes: dict[Path, Box]) -> None:
-    total = _subtree_width(node)
+           boxes: dict[Path, Box], gap: float) -> None:
+    total = _subtree_width(node, gap)
     own = node_width(node)
     if node.is_leaf:
         center = left + total / 2
     else:
-        widths = [_subtree_width(c) for c in node.children]
-        cursor = left + (total - sum(widths) - SIBLING_GAP * (len(widths) - 1)) / 2
+        widths = [_subtree_width(c, gap) for c in node.children]
+        cursor = left + (total - sum(widths) - gap * (len(widths) - 1)) / 2
         for i, (child, w) in enumerate(zip(node.children, widths)):
-            _place(child, path + (i,), cursor, depth + 1, boxes)
-            cursor += w + SIBLING_GAP
+            _place(child, path + (i,), cursor, depth + 1, boxes, gap)
+            cursor += w + gap
         first = boxes[path + (0,)].center_x
         last = boxes[path + (len(node.children) - 1,)].center_x
         center = (first + last) / 2
