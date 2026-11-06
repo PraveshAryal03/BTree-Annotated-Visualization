@@ -1,5 +1,7 @@
 """B+ tree delete: leaf removal, straight-across borrow, signpost-only merge."""
 
+import pytest
+
 from bplus_checks import assert_operation_contract, internal_keys, steps_in
 from btree_stepper.core import Node, Phase, Rules, TreeKind, algorithms_for
 from helpers import assert_valid, build
@@ -69,6 +71,19 @@ def test_borrow_step_snapshots_key_move_before_signpost_update():
     first, second = steps_in(run(tree, 50, ORDER5), Phase.BORROW)
     assert first.tree == Node((40,), (leaf(10, 20), leaf(30, 40)))
     assert second.tree == Node((30,), (leaf(10, 20), leaf(30, 40)))
+
+
+@pytest.mark.parametrize("tree, key, parent, rules", [
+    (Node((40,), (leaf(10, 20, 30), leaf(40, 50))), 50, (), ORDER5),
+    (Node((30,), (leaf(10, 20), leaf(30, 40, 50))), 10, (), ORDER5),
+    (Node((50,), (Node((20,), (leaf(10), leaf(20, 25))), Node((70,), (leaf(50), leaf(70))))),
+     10, (0,), ORDER3),
+], ids=["from-left", "from-right", "parent-below-the-root"])
+def test_borrow_flags_the_stale_signpost_until_the_next_step(tree, key, parent, rules):
+    moved, updated = steps_in(run(tree, key, rules), Phase.BORROW)
+    assert moved.warn == (parent,)
+    assert "The signpost above is now out of date; the next step fixes it." in moved.detail
+    assert updated.warn == ()
 
 
 def test_leaf_merge_removes_the_signpost_instead_of_pulling_it_down():
