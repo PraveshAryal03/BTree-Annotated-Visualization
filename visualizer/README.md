@@ -1,9 +1,9 @@
-# B-Tree Step-by-Step Visualizer
+# B-Tree, B+ Tree and B* Tree Step-by-Step Visualizer
 
-A teaching tool that shows **every single step** of B-tree insert, delete and
-search. A learner presses **Next step ▶** and watches each comparison, each
-move down a pointer, each split, borrow and merge, with a plain-English
-explanation of *why* it happens.
+A teaching tool that shows **every single step** of insert, delete and search
+on a B-tree, a B+ tree and a B* tree. A learner presses **Next step ▶** and
+watches each comparison, each move down a pointer, each split, borrow, merge
+and redistribution, with a plain-English explanation of *why* it happens.
 
 Built with **Python + Qt** (via [PySide6](https://doc.qt.io/qtforpython-6/), the
 official Qt for Python library).
@@ -25,36 +25,54 @@ python -m btree_stepper
 
 ## How to use it
 
-1. Pick an **Order** (3–7). Order *m* means each node has at most *m* children
-   and at most *m − 1* keys. Order 3 holds 2 keys per node, so the 3rd key
-   causes a split.
+1. Pick a **Tree** type (B-tree, B+ tree or B* tree) and an **Order** (3–7).
+   Order *m* means each node has at most *m* children and at most *m − 1*
+   keys. Order 3 holds 2 keys per node, so the 3rd key causes a split.
+   Changing either one starts a new, empty tree.
 2. Type a number (or several: `10 20 30`) and press **Insert**, **Delete** or
    **Search**. Pressing Enter also inserts.
 3. Press **Next step ▶** (or the → key) to move forward one step at a time.
    **◀ Previous** (or ←) goes back. **Auto-play** steps for you.
 4. The blue **"working here"** arrow always points at the node the algorithm is
    looking at. The yellow cell is the key being compared, green cells were
-   just added or moved, and a red outline means the node breaks a rule.
+   just added or moved, and a red outline means the node breaks a rule. A
+   dashed violet outline marks every node taking part in a borrow, split,
+   merge or redistribution.
 5. Click any operation in **History**, or any line in **Steps**, to jump there.
    You can go back as far as you like. A new operation always starts from the
    latest tree, so nothing you did earlier is lost.
+
+### What is different in B+ and B* trees
+
+- **Signposts:** keys in upper nodes have a blue-grey fill. They are copies that
+  point the way; every real key lives in a leaf.
+- **Leaf links:** dashed arrows join the leaves left to right. The link being
+  followed is drawn bold.
+- **Range search** (B+ tree): type two numbers, e.g. `10 40`, and press
+  **Search range**. The keys found so far appear under the narration.
+- **Occupancy bars** (B* tree): the bar under each node shows how full it is,
+  and the tick marks the two-thirds minimum. A bar turns amber when a node is
+  below it. The root may hold more keys than other nodes; the hint next to
+  Order says how many.
 
 ## Project layout
 
 ```
 src/btree_stepper/
-  core/          pure Python, no Qt: the B-tree and step recording
-    node.py        immutable Node + path helpers
-    steps.py       Step, Operation, Rules (order m)
+  core/          pure Python, no Qt: the trees and step recording
+    steps.py       shared contract: TreeKind, Rules, Phase, Step, Operation
+    registry.py    which algorithms run for each tree kind
+    node.py        immutable Node + path and leaf helpers
     descend.py     root-to-leaf walk with one step per comparison
-    insert.py      insert + split
-    delete.py      delete + borrow + merge
-    search.py      search
     timeline.py    history of operations, current step
-    parsing.py     validates what the learner types
+    parsing.py     validates what the learner types (keys and ranges)
+    btree/         B-tree: insert, delete, search, validate
+    bplus/         B+ tree
+    bstar/         B* tree
   ui/            Qt (PySide6) widgets
     main_window.py   wires everything together
     tree_view.py     draws one step (nodes, edges, arrow, highlights)
+    decor.py         signposts, leaf links, occupancy per tree kind (pure)
     layout.py        where each node goes (pure math)
     narration_panel.py, controls.py, sidebar.py, theme.py
 tests/           pytest suite (core + offscreen UI smoke tests)

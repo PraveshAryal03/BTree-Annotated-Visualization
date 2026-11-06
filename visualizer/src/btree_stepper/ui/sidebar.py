@@ -42,8 +42,8 @@ class Sidebar(QWidget):
 
         if timeline.op_index != self._shown_op:
             self.steps.clear()
-            op = timeline.current_operation
-            for i, step in enumerate(op.steps if op else (), start=1):
+            current = timeline.current_operation
+            for i, step in enumerate(current.steps if current else (), start=1):
                 self.steps.addItem(f"{i}. {step.title}")
             self._shown_op = timeline.op_index
         if timeline.current_operation:
