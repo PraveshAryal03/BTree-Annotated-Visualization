@@ -3,6 +3,7 @@
 from btree_stepper.core import Phase
 
 BACKGROUND = "#f7f8fa"
+PANEL = "#ffffff"     # narration panel
 NODE_FILL = "#ffffff"
 NODE_BORDER = "#8a94a6"
 TEXT = "#1f2733"
