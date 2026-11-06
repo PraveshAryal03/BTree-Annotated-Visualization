@@ -2,20 +2,25 @@ As of 5 November 2026:
 
 Done:
 -> Project moved from C# / WinForms to Python + Qt (PySide6), in visualizer/
--> B-tree: insert, delete and search, narrated step by step, with Previous,
-   Next, Restart, Skip, Auto-play and a clickable history
--> Shared contract for three tree kinds (core/steps.py, core/registry.py)
+-> B-tree: insert, delete and search (#39)
+-> B+ tree: insert, delete, search and range search (#43, Saurav)
+-> B* tree: insert with redistribute and 2->3 split, delete with borrow and
+   3->2 merge, search, Knuth root rule (#47, Himanshu)
+-> UI for all three: tree-type selector, signposts, leaf links, group
+   outlines, B* occupancy bars, range search (#45); dark-mode fix (#46)
 -> CI: pytest with an 80% coverage gate on every push and PR
 -> Old C# code removed from main (kept in history and on the
    feature/step-visualizer branch)
 
-In progress (see the GitHub issues for owners):
--> Task A: UI for three tree kinds (type selector, signposts, leaf links,
-   group outlines, B* occupancy bars, range search), integration and docs
--> Task B: B+ tree core (insert, delete, search, range search)
--> Task C: B* tree core (redistribute, 2->3 split, 3->2 merge, root rule)
+Still to do (Task A3, #40):
+-> Walk through every operation of all three trees in the app and fix
+   confusing narration
+-> B+ borrow step: flag the parent signpost as out of date for that step
+-> B* node-count requirement: compare with the B+ tree (same layout)
+   instead of the B-tree; update section 9 of BStarTree_Design.md and
+   replace the expected-failure B-tree test
+-> "Why each variant does it this way" section in visualizer/docs/DESIGN_NOTES.md
+-> Demo script for the professor
 
 Known limitations:
--> B+ tree and B* tree show a "not implemented yet" step until their cores
-   are merged
--> Range search is planned for the B+ tree only
+-> Range search exists for the B+ tree only

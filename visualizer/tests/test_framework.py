@@ -76,18 +76,19 @@ def test_every_kind_is_registered():
     assert set(ALGORITHMS) == set(TreeKind)
 
 
-@pytest.mark.parametrize("kind", [TreeKind.BPLUS, TreeKind.BSTAR])
-@pytest.mark.parametrize("name", ["insert", "delete", "search"])
-def test_stubs_leave_tree_unchanged(kind, name):
-    """Until the real modules land, B+ and B* explain and change nothing."""
-    algorithms = ALGORITHMS[kind]
-    if getattr(algorithms, name).__module__ != "btree_stepper.core.stubs":
-        pytest.skip(f"{kind.value} {name} is implemented")
-    tree = Node((1,))
-    op = getattr(algorithms, name)(tree, 7, Rules(3, kind))
-    assert op.after is tree and op.keys == (7,)
-    assert op.steps[-1].phase is Phase.DONE
-    assert "not implemented yet" in op.steps[-1].title
+@pytest.mark.parametrize("kind", list(TreeKind))
+def test_every_registered_kind_inserts_searches_and_deletes(kind):
+    """Each registry entry is the real tree, not a placeholder."""
+    rules, algorithms = Rules(4, kind), ALGORITHMS[kind]
+    keys = list(range(5, 100, 7))
+    tree = build(keys, order=4, kind=kind)
+    assert_valid(tree, rules)
+    assert algorithms.stored_keys(tree) == tuple(keys)
+    assert algorithms.search(tree, 47, rules).steps[-1].phase is Phase.FOUND
+    assert algorithms.search(tree, 48, rules).steps[-1].phase is Phase.NOT_FOUND
+    smaller = algorithms.delete(tree, 47, rules).after
+    assert_valid(smaller, rules)
+    assert 47 not in algorithms.stored_keys(smaller)
 
 
 def test_b_tree_registry_entry_builds_valid_trees():

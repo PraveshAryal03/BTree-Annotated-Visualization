@@ -3,8 +3,9 @@
 The UI and the tests look algorithms up here instead of importing a tree
 module directly, so a new tree kind only needs one entry below.
 
-B+ tree owner: replace the BPLUS entry with your functions from ``bplus/``.
-B* tree owner: replace the BSTAR entry with your functions from ``bstar/``.
+Each tree kind's algorithms live in its own package: ``btree/``, ``bplus/``
+and ``bstar/``. ``range_search`` is None where a kind has none, which tells
+the UI to disable "Search range".
 """
 
 from __future__ import annotations
@@ -15,7 +16,6 @@ from dataclasses import dataclass
 from . import bplus, bstar, btree
 from .node import Node, all_keys, leaf_keys
 from .steps import Operation, Rules, TreeKind
-from .stubs import accept_any, not_ready
 
 KeyOperation = Callable[[Node | None, int, Rules], Operation]
 RangeOperation = Callable[[Node | None, int, int, Rules], Operation]
