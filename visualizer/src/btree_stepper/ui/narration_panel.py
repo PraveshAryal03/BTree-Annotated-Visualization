@@ -23,7 +23,11 @@ class NarrationPanel(QFrame):
     def __init__(self) -> None:
         super().__init__()
         self.setFrameShape(QFrame.Shape.StyledPanel)
-        self.setStyleSheet("NarrationPanel { background:#ffffff; }")
+        # The panel is always white, so its text must not follow the system
+        # palette: in dark mode that is white too. Labels that set their own
+        # colour (badge, counter, swatches) keep it.
+        self.setStyleSheet(f"NarrationPanel {{ background:{theme.PANEL}; }} "
+                           f"NarrationPanel QLabel {{ color:{theme.TEXT}; }}")
         self._kind = TreeKind.BTREE
 
         self._badge = QLabel()
