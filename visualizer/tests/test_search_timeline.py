@@ -60,6 +60,17 @@ def test_goto_validates():
 
 def test_jump_to_start_and_end():
     t = make_timeline([10, 20, 30])
-    end = t.to_operation_end()
+    end = t.to_end()
+    assert end.op_index == 2
     assert end.step_index == len(end.current_operation.steps) - 1
-    assert end.to_operation_start().step_index == 0
+    assert not end.can_go_forward
+    start = end.to_start()
+    assert (start.op_index, start.step_index) == (0, 0)
+    assert not start.can_go_back
+    assert start.operations == t.operations
+
+
+def test_jumps_on_an_empty_timeline_stay_put():
+    empty = Timeline(Rules(3))
+    assert empty.to_end() is empty
+    assert empty.to_start() is empty

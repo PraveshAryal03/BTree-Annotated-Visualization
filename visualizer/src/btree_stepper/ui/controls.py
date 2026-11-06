@@ -168,9 +168,9 @@ class NavBar(QWidget):
         if self.play_btn.isChecked():
             self.play_btn.setChecked(False)
 
-    def set_enabled(self, can_back: bool, can_forward: bool, has_op: bool) -> None:
-        self.restart_btn.setEnabled(has_op)
+    def set_enabled(self, can_back: bool, can_forward: bool) -> None:
+        self.restart_btn.setEnabled(can_back)
         self.back_btn.setEnabled(can_back)
         self.next_btn.setEnabled(can_forward)
-        self.end_btn.setEnabled(has_op)
+        self.end_btn.setEnabled(can_forward)
         self.play_btn.setEnabled(can_forward or self.play_btn.isChecked())

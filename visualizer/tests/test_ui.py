@@ -132,3 +132,52 @@ def test_narration_text_is_readable_in_dark_mode(app, step):
         panel.close()
         app.setPalette(old_palette)
         app.setStyle(old_style)
+
+
+def test_skip_to_end_jumps_to_the_last_step_of_the_last_operation(window):
+    """Regression: with several keys, Skip only finished the current operation."""
+    window.run_operation("insert", "10 20 30")
+    window.nav.end_btn.click()
+    t = window.timeline
+    assert t.op_index == 2
+    assert t.step_index == len(t.operations[2].steps) - 1
+    assert not t.can_go_forward
+    assert t.current_step.tree == t.latest_tree
+
+
+def test_skip_to_end_works_after_revisiting_an_old_operation(window):
+    window.run_operation("insert", "10 20 30")
+    window.sidebar.step_chosen.emit(0, 0)
+    window.nav.end_btn.click()
+    assert window.timeline.op_index == 2 and not window.timeline.can_go_forward
+
+
+def test_skip_to_end_is_disabled_once_at_the_last_step(window):
+    window.run_operation("insert", "10 20")
+    assert window.nav.end_btn.isEnabled()
+    window.nav.end_btn.click()
+    assert not window.nav.end_btn.isEnabled()
+    window.nav.back_btn.click()
+    assert window.nav.end_btn.isEnabled()
+
+
+def test_restart_jumps_to_the_first_step_of_the_first_operation(window):
+    """Regression: Restart only went back to the start of the current operation."""
+    window.run_operation("insert", "10 20 30")
+    window.nav.end_btn.click()
+    window.nav.restart_btn.click()
+    t = window.timeline
+    assert (t.op_index, t.step_index) == (0, 0)
+    assert not t.can_go_back
+    assert len(t.operations) == 3, "Restart replays; it must not erase the history"
+    assert t.latest_tree == t.operations[2].after
+
+
+def test_restart_is_disabled_at_the_first_step_and_empty_tree(window):
+    assert not window.nav.restart_btn.isEnabled()
+    window.run_operation("insert", "10 20")
+    assert not window.nav.restart_btn.isEnabled()
+    window.nav.next_btn.click()
+    assert window.nav.restart_btn.isEnabled()
+    window.nav.restart_btn.click()
+    assert not window.nav.restart_btn.isEnabled()
