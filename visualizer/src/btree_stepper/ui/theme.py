@@ -1,0 +1,30 @@
+"""Colors used by the visualizer, in one place."""
+
+from btree_stepper.core import Phase
+
+BACKGROUND = "#f7f8fa"
+NODE_FILL = "#ffffff"
+NODE_BORDER = "#8a94a6"
+TEXT = "#1f2733"
+MUTED_TEXT = "#5b6575"
+EDGE = "#a3abb9"
+
+FOCUS = "#2563eb"     # current node and the arrow
+COMPARE = "#fbbf24"   # key being compared
+MARKED = "#86efac"    # key just added or moved
+WARN = "#dc2626"      # node breaking a rule
+
+PHASE_COLORS = {
+    Phase.START: "#64748b",
+    Phase.COMPARE: "#b45309",
+    Phase.MOVE: "#2563eb",
+    Phase.INSERT: "#15803d",
+    Phase.SPLIT: "#dc2626",
+    Phase.REMOVE: "#9333ea",
+    Phase.BORROW: "#0e7490",
+    Phase.MERGE: "#c2410c",
+    Phase.CHECK: "#475569",
+    Phase.FOUND: "#15803d",
+    Phase.NOT_FOUND: "#b91c1c",
+    Phase.DONE: "#15803d",
+}
