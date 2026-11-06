@@ -32,11 +32,8 @@ See [visualizer/README.md](visualizer/README.md) for how to use the app.
 | Tree | Insert | Delete | Search | Range search |
 |------|--------|--------|--------|--------------|
 | B-tree  | done | done | done | — |
-| B+ tree | in progress | in progress | in progress | in progress |
-| B* tree | in progress | in progress | in progress | — |
-
-Until a tree kind is finished, its operations show a single "not implemented
-yet" step and leave the tree unchanged. Track the work in the GitHub issues.
+| B+ tree | done | done | done | done |
+| B* tree | done | done | done | — |
 
 ## Repository layout
 

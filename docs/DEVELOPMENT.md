@@ -39,14 +39,14 @@ unique across folders.
 
 | Area | Owner | Files |
 |------|-------|-------|
-| Shared contract, UI, CI, docs | Team lead | `core/steps.py`, `core/node.py`, `core/descend.py`, `core/timeline.py`, `core/registry.py`, `core/stubs.py`, `ui/`, `tests/helpers.py` |
+| Shared contract, UI, CI, docs | Team lead | `core/steps.py`, `core/node.py`, `core/descend.py`, `core/timeline.py`, `core/registry.py`, `ui/`, `tests/helpers.py` |
 | B-tree | Team lead | `core/btree/` |
 | B+ tree | B+ owner | `core/bplus/`, `tests/bplus/` |
 | B* tree | B* owner | `core/bstar/`, `tests/bstar/`, `docs/BStarTree_Design.md` |
 
 Work only inside your own files. To change the shared contract, ask the team
-lead, who makes it as one small PR. The single exception: when your tree is
-ready, change its entry in `core/registry.py` to point at your functions.
+lead, who makes it as one small PR. The single exception: a tree owner may
+change their own tree's entry in `core/registry.py`.
 
 ## The contract in one paragraph
 
