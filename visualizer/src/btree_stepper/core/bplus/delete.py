@@ -144,12 +144,13 @@ def _borrow_leaf(rec: Recorder, tree: Node, path: Path, side: str) -> Node:
     tree = replace_at(replace_at(tree, sib_path, new_sib), path, new_node)
     rec.add(Step(
         tree=tree, phase=Phase.BORROW, focus=path, group=(path, sib_path),
-        marked=((path, marked_at),),
+        warn=(parent_path,), marked=((path, marked_at),),
         title=f"Borrow {moved} straight across from the {side} leaf",
         detail=f"{moved} moves into the short leaf, which becomes {new_node.label()}. "
                f"In a B-tree a borrowed key has to go through the parent, because the "
                "parent's key is a real key. Leaves here hold every real key, so they "
-               "can pass one directly.",
+               "can pass one directly. The signpost above is now out of date; the next "
+               "step fixes it.",
     ))
     return _update_borrow_signpost(rec, tree, parent_path, sep_i, new_sign)
 
