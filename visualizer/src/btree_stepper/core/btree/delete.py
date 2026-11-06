@@ -15,6 +15,11 @@ from ..node import Node, Path, node_at, replace_at
 from ..steps import Operation, Phase, Recorder, Rules, Step, finish
 
 
+def count_keys(n: int) -> str:
+    """``1 key``, ``2 keys``: narration reads better without "key(s)"."""
+    return f"{n} key" if n == 1 else f"{n} keys"
+
+
 def delete(root: Node | None, key: int, rules: Rules) -> Operation:
     rec = Recorder()
     if root is None:
@@ -69,10 +74,12 @@ def _replace_with_predecessor(rec: Recorder, root: Node, path: Path, index: int,
     while not node_at(root, leaf_path).is_leaf:
         last = len(node_at(root, leaf_path).children) - 1
         leaf_path = leaf_path + (last,)
+        child = node_at(root, leaf_path)
         rec.add(Step(tree=root, phase=Phase.MOVE, focus=leaf_path, edge_to=leaf_path,
-                     title="Keep going down the right-most pointer",
-                     detail="Going right always leads to bigger keys, so the largest "
-                            "key in this subtree is in the right-most leaf."))
+                     title=f"Keep going right: down to {child.label()}",
+                     detail="We take the right-most pointer again. Going right always "
+                            "leads to bigger keys, so the largest key in this subtree "
+                            "is in its right-most leaf."))
 
     leaf = node_at(root, leaf_path)
     pred = leaf.keys[-1]
@@ -99,15 +106,15 @@ def _fix_underflow(rec: Recorder, tree: Node, path: Path, rules: Rules) -> Node 
             rec.add(Step(
                 tree=tree, phase=Phase.CHECK, focus=path,
                 title=f"{node.label()} has enough keys",
-                detail=f"It has {len(node.keys)} key(s); the minimum is "
+                detail=f"It has {count_keys(len(node.keys))}; the minimum is "
                        f"{rules.min_keys}. No repair is needed.",
             ))
             return tree
         rec.add(Step(
             tree=tree, phase=Phase.CHECK, focus=path, warn=(path,),
             title=f"Too few keys: {node.label()}",
-            detail=f"Every node except the root needs at least {rules.min_keys} "
-                   f"key(s). This one has {len(node.keys)}, so we must repair it. "
+            detail=f"Every node except the root needs at least {count_keys(rules.min_keys)}. "
+                   f"This one has {len(node.keys)}, so we must repair it. "
                    "First we look at its neighbours (siblings) for a spare key.",
         ))
         repaired = _try_borrow(rec, tree, path, rules)
@@ -155,7 +162,7 @@ def _try_borrow(rec: Recorder, tree: Node, path: Path, rules: Rules) -> Node | N
             title=f"Look at the {side} sibling {sibling.label()}",
             detail=(f"It has {len(sibling.keys)} keys, more than the minimum "
                     f"{rules.min_keys}, so it can lend one." if spare else
-                    f"It has only {len(sibling.keys)} key(s) — the minimum — so it "
+                    f"It has only {count_keys(len(sibling.keys))} — the minimum — so it "
                     "cannot lend one without breaking the rule itself."),
         ))
         if spare:
