@@ -1,26 +1,35 @@
-As of 5 November 2026:
+(list may be subject to change)
+As of 5 December 2026. Open work is tracked in GitHub issues; this is
+just a quick summary.
 
 Done:
 -> Project moved from C# / WinForms to Python + Qt (PySide6), in visualizer/
 -> B-tree: insert, delete and search (#39)
--> B+ tree: insert, delete, search and range search (#43, Saurav)
+-> B+ tree: insert, delete, search and range search (#43)
 -> B* tree: insert with redistribute and 2->3 split, delete with borrow and
-   3->2 merge, search, Knuth root rule (#47, Himanshu)
+   3->2 merge, search, Knuth root rule (#47)
 -> UI for all three: tree-type selector, signposts, leaf links, group
    outlines, B* occupancy bars, range search (#45); dark-mode fix (#46)
 -> CI: pytest with an 80% coverage gate on every push and PR
 -> Old C# code removed from main (kept in history and on the
    feature/step-visualizer branch)
+-> Narration fixes from the Task A3 walkthrough: B-tree delete (#51),
+   B+ borrow stale signpost (#49, #52)
+-> Restart and Skip to end jump across the whole history (#50)
+-> Zoom and pan for large trees (#67)
+-> "Why each variant does it this way" in visualizer/docs/DESIGN_NOTES.md (#66)
+-> Demo script (docs/DEMO_SCRIPT.md, #65)
+-> Docs updated for the Python code (#57)
+-> Range search for the B-tree and B* tree (#63)
 
-Still to do (Task A3, #40):
--> Walk through every operation of all three trees in the app and fix
-   confusing narration
--> B+ borrow step: flag the parent signpost as out of date for that step
--> B* node-count requirement: compare with the B+ tree (same layout)
-   instead of the B-tree; update section 9 of BStarTree_Design.md and
-   replace the expected-failure B-tree test
--> "Why each variant does it this way" section in visualizer/docs/DESIGN_NOTES.md
--> Demo script for the professor
+Still to do (see the GitHub issues):
+-> #53 B* narration at order 3, compare node count with the B+ tree
+-> #56 Manual test pass on Windows, macOS and Linux
+-> #58 Redraw the UML diagrams in Diagrams/ for the Python design
+-> #59 Standalone app and v1.0 release
+-> #61 UI polish and accessibility pass
+-> #62 Lint, type checks and OS builds in CI
+-> #64 Compare view for the three trees (optional)
 
 Known limitations:
--> Range search exists for the B+ tree only
+-> None right now

@@ -1,5 +1,12 @@
 # Director Design Document
 
+> **Historical record.** This report describes the project on 8 October 2026,
+> when it was still the C# / WinForms version. That code has since been
+> replaced by the Python + Qt visualizer in `visualizer/`, so names like
+> `Form1.cs` and `StepDescriptions.cs` no longer exist on `main`. It is kept
+> as written. For the current design see `docs/Architecture_Diagrams.md` and
+> `docs/BTreeAlgorithm_Desc.md`.
+
 **Project:** Detailed Annotated B-Tree, B+Tree and B\*Tree Animations
 **Course:** CS 4488, Fall 2026 — Idaho State University
 **Team:** Team 3 · **Director:** Saurav Bhusal

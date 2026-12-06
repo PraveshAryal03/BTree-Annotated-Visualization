@@ -12,7 +12,7 @@ from . import theme
 
 DEFAULT_ORDER = 3
 DEFAULT_KIND = TreeKind.BTREE
-RANGE_OFF_TIP = "Range search is not available for this tree type yet."
+RANGE_OFF_TIP = "Insert some keys first, then search a range."
 RANGE_ON_TIP = "Find every key between two numbers, e.g. 10 40."
 
 

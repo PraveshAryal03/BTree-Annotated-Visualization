@@ -4,8 +4,8 @@ The UI and the tests look algorithms up here instead of importing a tree
 module directly, so a new tree kind only needs one entry below.
 
 Each tree kind's algorithms live in its own package: ``btree/``, ``bplus/``
-and ``bstar/``. ``range_search`` is None where a kind has none, which tells
-the UI to disable "Search range".
+and ``bstar/``. ``range_search`` may be None for a new kind without one, which
+tells the UI to disable "Search range".
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ class TreeAlgorithms:
 ALGORITHMS: dict[TreeKind, TreeAlgorithms] = {
     TreeKind.BTREE: TreeAlgorithms(
         insert=btree.insert, delete=btree.delete, search=btree.search,
-        range_search=None, validate=btree.validate, stored_keys=all_keys,
+        range_search=btree.range_search, validate=btree.validate, stored_keys=all_keys,
     ),
     TreeKind.BPLUS: TreeAlgorithms(
         insert=bplus.insert, delete=bplus.delete, search=bplus.search,
@@ -42,7 +42,7 @@ ALGORITHMS: dict[TreeKind, TreeAlgorithms] = {
     ),
     TreeKind.BSTAR: TreeAlgorithms(
         insert=bstar.insert, delete=bstar.delete, search=bstar.search,
-        range_search=None, validate=bstar.validate, stored_keys=leaf_keys,
+        range_search=bstar.range_search, validate=bstar.validate, stored_keys=leaf_keys,
     ),
 }
 

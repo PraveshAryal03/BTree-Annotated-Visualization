@@ -12,7 +12,7 @@ def _tree():
 
 
 def test_registry_entry_is_wired():
-    assert BSTAR.range_search is None
+    assert BSTAR.range_search is not None
     assert BSTAR.stored_keys(_tree()) == (10, 20, 30, 40, 50, 60, 70)
 
 
