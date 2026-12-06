@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 (unreleased)
+## 1.0.0 (2026-12-06)
 
 The first release of the Python + Qt visualizer. It replaces the C# / WinForms
 version from Spring 2024, which is still in the git history.

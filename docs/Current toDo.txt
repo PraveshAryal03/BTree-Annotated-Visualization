@@ -1,6 +1,5 @@
-(list may be subject to change)
-As of 5 December 2026. Open work is tracked in GitHub issues; this is
-just a quick summary.
+Final status, 6 December 2026. Every GitHub issue is closed and v1.0.0 is
+released.
 
 Done:
 -> Project moved from C# / WinForms to Python + Qt (PySide6), in visualizer/
@@ -21,15 +20,16 @@ Done:
 -> Demo script (docs/DEMO_SCRIPT.md, #65)
 -> Docs updated for the Python code (#57)
 -> Range search for the B-tree and B* tree (#63)
+-> B* narration at orders 3 and 5, node count compared with the B+ tree (#53)
+-> UI polish and accessibility pass (#61)
+-> CI: ruff, strict mypy, and tests on Linux, Windows and macOS (#62)
+-> UML diagrams redrawn for the Python design, in Diagrams/ (#58)
+-> Manual test checklist and scripted pass (docs/MANUAL_TEST_CHECKLIST.md, #56)
+-> Standalone apps for Windows, macOS and Linux, and the v1.0.0 GitHub
+   Release (#76)
 
-Still to do (see the GitHub issues):
--> #53 B* narration at order 3, compare node count with the B+ tree
--> #56 Manual test pass on Windows, macOS and Linux
--> #58 Redraw the UML diagrams in Diagrams/ for the Python design
--> #59 Standalone app and v1.0 release
--> #61 UI polish and accessibility pass
--> #62 Lint, type checks and OS builds in CI
--> #64 Compare view for the three trees (optional)
+Left out on purpose:
+-> A side-by-side Compare view of the three trees. It was optional and the
+   team dropped it to finish the release.
 
-Known limitations:
--> None right now
+Nothing else is open.
