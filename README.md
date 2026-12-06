@@ -62,7 +62,7 @@ Diagrams/            UML diagrams (Mermaid) for the Python design; old C# PDFs i
 
 The original C# / WinForms version was removed from `main` when the project
 moved to Python. It is still in the git history, and the C# step visualizer
-with B+ tree mode is on the `feature/step-visualizer` branch.
+with B+ tree mode is kept under the tag `archive/csharp-step-visualizer`.
 
 ## Contributing
 
