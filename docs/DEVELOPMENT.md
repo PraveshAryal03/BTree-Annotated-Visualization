@@ -130,3 +130,7 @@ each one once, and publishes them.
    passes, the Release is created with the three zips and
    `docs/RELEASE_NOTES.md` as its text.
 
+   Creating the Release by hand on GitHub instead also pushes the tag and
+   starts the workflow. That works too: the workflow adds the zips to the
+   existing Release and replaces its title and text, so leave those empty.
+
