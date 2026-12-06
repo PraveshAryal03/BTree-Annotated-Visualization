@@ -1,5 +1,7 @@
 """B+ tree delete: leaf removal, straight-across borrow, signpost-only merge."""
 
+import random
+
 import pytest
 
 from bplus_checks import assert_operation_contract, internal_keys, steps_in
@@ -82,7 +84,7 @@ def test_borrow_step_snapshots_key_move_before_signpost_update():
 def test_borrow_flags_the_stale_signpost_until_the_next_step(tree, key, parent, rules):
     moved, updated = steps_in(run(tree, key, rules), Phase.BORROW)
     assert moved.warn == (parent,)
-    assert "The signpost above is now out of date; the next step fixes it." in moved.detail
+    assert "is now out of date; the next step fixes it." in moved.detail
     assert updated.warn == ()
 
 
@@ -157,3 +159,37 @@ def test_internal_merge_pulls_the_separator_down_and_shrinks_the_tree():
     assert any("comes down" in s.detail and "like a B-tree" in s.detail
                for s in steps_in(op, Phase.MERGE))
     assert any("only child" in s.title for s in op.steps)
+
+
+def test_borrow_step_warns_that_the_signpost_is_stale():
+    tree = build([10, 20, 30, 40], 3, TreeKind.BPLUS)
+    op = run(tree, 20, ORDER3)
+    borrow = steps_in(op, Phase.BORROW)[0]
+    assert () in borrow.warn
+    assert "signpost 30 above is now out of date" in borrow.detail
+
+
+def _all_delete_steps(order):
+    rng = random.Random(order)
+    keys = rng.sample(range(1, 300), 60)
+    rules = Rules(order, TreeKind.BPLUS)
+    tree = build(keys, order, TreeKind.BPLUS)
+    for key in rng.sample(keys, len(keys)):
+        op = delete(tree, key, rules)
+        yield from op.steps
+        tree = op.after
+
+
+@pytest.mark.parametrize("order", [3, 4, 5, 6, 7])
+def test_delete_narration_has_no_lazy_plurals(order):
+    for step in _all_delete_steps(order):
+        assert "(s)" not in step.title + step.detail, step.detail
+
+
+@pytest.mark.parametrize("order", [3, 4, 5, 6, 7])
+def test_delete_never_repeats_a_step_word_for_word(order):
+    previous = None
+    for step in _all_delete_steps(order):
+        text = (step.title, step.detail)
+        assert text != previous, f"repeated step: {step.title}"
+        previous = text
