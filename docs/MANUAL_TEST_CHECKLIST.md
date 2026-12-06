@@ -75,7 +75,8 @@ compared.
 
 ## 5. Zoom, pan and window size
 
-- [ ] Insert 60 keys at order 3. The tree is not shrunk below a readable size;
+- [ ] Insert 60 keys at order 3, as two batches of 30 (one Insert takes at
+      most 30 keys). The tree is not shrunk below a readable size;
       the view scrolls and follows the step.
 - [ ] **−**, **+**, **Fit**, the mouse wheel, Ctrl + / Ctrl − / Ctrl 0 and
       dragging all work.
