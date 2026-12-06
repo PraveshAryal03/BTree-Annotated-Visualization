@@ -49,7 +49,7 @@ visualizer/          the application (Python package, tests, app docs)
 docs/                design documents, reports and the team charter
   DEVELOPMENT.md       how to test, branch and contribute
   BStarTree_Design.md  B* tree rules and what the learner must be shown
-Diagrams/            UML diagrams from the earlier C# design
+Diagrams/            UML diagrams (Mermaid) for the Python design; old C# PDFs in archive-csharp/
 ```
 
 The original C# / WinForms version was removed from `main` when the project
