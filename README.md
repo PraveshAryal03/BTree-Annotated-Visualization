@@ -9,7 +9,15 @@ happens and how the other tree variants would have done it differently.
 CS 4488 Capstone Project, Idaho State University (Team 3, Fall 2026).
 Built with **Python + Qt** ([PySide6](https://doc.qt.io/qtforpython-6/)).
 
-## Run it
+## Download
+
+Ready-to-run apps for Windows, macOS (Apple silicon) and Linux are on the
+[Releases page](https://github.com/PraveshAryal03/BTree-Annotated-Visualization/releases).
+They don't need Python. Unzip and open the app; the release notes explain how to
+get past the warning your OS shows the first time, because the app is not
+signed.
+
+## Run it from source
 
 Requires Python 3.11 or newer.
 

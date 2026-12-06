@@ -1,12 +1,15 @@
 [project]
 name = "btree-step-visualizer"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Step-by-step B-tree visualizer for learners (Python + Qt/PySide6)"
 requires-python = ">=3.11"
-dependencies = ["PySide6>=6.6"]
+# Essentials has QtCore, QtGui, QtWidgets and QtTest. The full PySide6 package
+# also pulls in QtWebEngine (over 500 MB), which this app never uses.
+dependencies = ["PySide6-Essentials>=6.6"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "mypy>=1.10"]
+build = ["pyinstaller>=6.10"]
 
 [project.scripts]
 btree-stepper = "btree_stepper.__main__:main"
@@ -14,6 +17,9 @@ btree-stepper = "btree_stepper.__main__:main"
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
+
+[tool.setuptools.dynamic]
+version = {attr = "btree_stepper.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
