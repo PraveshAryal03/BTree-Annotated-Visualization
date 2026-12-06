@@ -138,7 +138,10 @@ def test_operations_use_the_selected_kind(window):
     assert op == expected
 
 
-def test_range_disabled_without_range_search(window):
+def test_range_disabled_without_range_search(window, monkeypatch):
+    real = mw.algorithms_for(window.timeline.rules.kind)
+    monkeypatch.setattr(mw, "algorithms_for",
+                        lambda kind: replace(real, range_search=None))
     window.run_operation("insert", "10 20 30")
     assert not window.input_bar.range_btn.isEnabled()
     window.run_range("10 20")                                # ignored, no crash
@@ -174,3 +177,8 @@ def test_welcome_names_the_kind(window):
     window.input_bar.kind_box.setCurrentIndex(1)
     assert "B+ tree" in window.narration._title.text()
     assert not window.narration.signpost_swatch.isHidden()
+
+
+@pytest.mark.parametrize("kind", list(TreeKind))
+def test_every_kind_has_range_search(kind):
+    assert mw.algorithms_for(kind).range_search is not None

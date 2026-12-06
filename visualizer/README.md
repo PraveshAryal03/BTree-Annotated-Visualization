@@ -52,8 +52,10 @@ python -m btree_stepper
   point the way; every real key lives in a leaf.
 - **Leaf links:** dashed arrows join the leaves left to right. The link being
   followed is drawn bold.
-- **Range search** (B+ tree): type two numbers, e.g. `10 40`, and press
-  **Search range**. The keys found so far appear under the narration.
+- **Range search** (all three trees): type two numbers, e.g. `10 40`, and
+  press **Search range**. The keys found so far appear under the narration.
+  The B+ and B* trees walk down once and then follow the leaf links. The
+  B-tree has no leaf links, so it keeps climbing back up to read the next key.
 - **Occupancy bars** (B* tree): the bar under each node shows how full it is,
   and the tick marks the two-thirds minimum. A bar turns amber when a node is
   below it. The root may hold more keys than other nodes; the hint next to

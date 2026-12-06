@@ -31,9 +31,9 @@ See [visualizer/README.md](visualizer/README.md) for how to use the app.
 
 | Tree | Insert | Delete | Search | Range search |
 |------|--------|--------|--------|--------------|
-| B-tree  | done | done | done | — |
+| B-tree  | done | done | done | done |
 | B+ tree | done | done | done | done |
-| B* tree | done | done | done | — |
+| B* tree | done | done | done | done |
 
 ## Repository layout
 

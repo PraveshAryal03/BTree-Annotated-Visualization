@@ -26,6 +26,11 @@ Keys live anywhere in the tree, and each key is stored once.
 
 **Search.** Walk down until the key is found or a leaf is reached without it.
 
+**Range search** (`range.py`). Read the tree in sorted order, but only go
+into children that can hold keys in the range. There are no leaf links, so
+after each child we climb back up to read the key between it and the next
+child. Stop at the first key past the high end.
+
 **Insert.**
 1. Walk to the leaf and put the key in sorted position.
 2. If the leaf now has m keys, split it. The middle key **moves up** into the
@@ -76,7 +81,8 @@ is past the high end.
 Same layout as a B+ tree (keys in leaves, signposts above, linked leaves), but
 nodes are kept about two-thirds full.
 
-**Search.** Same as the B+ tree.
+**Search and range search.** Same as the B+ tree; `range.py` reuses the B+
+walk because the leaves are linked the same way.
 
 **Insert** (`insert.py`, `grow.py`).
 1. Walk to the leaf and insert the key.
