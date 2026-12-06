@@ -6,8 +6,17 @@ Also handles zoom and pan: see ``viewport.py`` for the rules.
 from __future__ import annotations
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import (QBrush, QColor, QKeySequence, QPainter, QPen,
-                           QPolygonF, QShortcut)
+from PySide6.QtGui import (
+    QBrush,
+    QColor,
+    QKeySequence,
+    QPainter,
+    QPen,
+    QPolygonF,
+    QResizeEvent,
+    QShortcut,
+    QWheelEvent,
+)
 from PySide6.QtWidgets import QGraphicsScene, QGraphicsView
 
 from btree_stepper.core import Node, Path, Rules, Step, node_at
@@ -204,7 +213,7 @@ class TreeView(QGraphicsView):
         self._zoom = None
         self._apply_view()
 
-    def wheelEvent(self, event) -> None:  # noqa: N802 (Qt naming)
+    def wheelEvent(self, event: QWheelEvent) -> None:  # noqa: N802 (Qt naming)
         notches = event.angleDelta().y() / 120
         if notches:
             self.zoom_by(notches, under_mouse=True)
@@ -243,7 +252,7 @@ class TreeView(QGraphicsView):
         return focus_region(self._boxes, self._step, port.width() / scale,
                             port.height() / scale)
 
-    def resizeEvent(self, event) -> None:  # noqa: N802 (Qt naming)
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 (Qt naming)
         super().resizeEvent(event)
         self.zoom_bar.adjustSize()
         port = self.viewport().geometry()

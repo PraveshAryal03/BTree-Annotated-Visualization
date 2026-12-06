@@ -16,7 +16,7 @@ Path = tuple[int, ...]
 @dataclass(frozen=True)
 class Node:
     keys: tuple[int, ...]
-    children: tuple["Node", ...] = ()
+    children: tuple[Node, ...] = ()
 
     @property
     def is_leaf(self) -> bool:

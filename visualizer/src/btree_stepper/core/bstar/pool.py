@@ -39,7 +39,7 @@ def gather(tree: Node, parent_path: Path, first: int, count: int) -> Pool:
         return Pool(tuple(k for n in nodes for k in n.keys), (), True)
     seps = parent.keys[first:first + count - 1]
     keys: tuple[int, ...] = nodes[0].keys
-    for sep, node in zip(seps, nodes[1:]):
+    for sep, node in zip(seps, nodes[1:], strict=True):
         keys += (sep,) + node.keys
     return Pool(keys, tuple(c for n in nodes for c in n.children), False)
 

@@ -1,13 +1,13 @@
 """B-tree range search: visit only the subtrees that can hold the range,
 climbing back up between them (a B-tree has no leaf links)."""
-
 import random
+from itertools import pairwise
 
 import pytest
-
 from bplus.bplus_checks import assert_operation_contract, steps_in
-from btree_stepper.core import Node, Phase, Rules, TreeKind, algorithms_for
 from helpers import build
+
+from btree_stepper.core import Node, Phase, Rules, TreeKind, algorithms_for
 
 RULES = Rules(3)
 range_search = algorithms_for(TreeKind.BTREE).range_search
@@ -105,5 +105,5 @@ def test_never_repeats_a_step_word_for_word(order):
     tree = build(keys, order)
     for low in range(0, 300, 37):
         steps = range_search(tree, low, low + 50, Rules(order)).steps
-        for before, after in zip(steps, steps[1:]):
+        for before, after in pairwise(steps):
             assert (before.title, before.detail) != (after.title, after.detail)

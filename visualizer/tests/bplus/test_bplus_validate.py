@@ -1,9 +1,9 @@
 """The validator names the node that breaks a rule, and the registry entry is real."""
 
 import pytest
+from helpers import build
 
 from btree_stepper.core import ALGORITHMS, Node, Rules, TreeKind, leaf_keys
-from helpers import build
 
 RULES = Rules(3, TreeKind.BPLUS)
 validate = ALGORITHMS[TreeKind.BPLUS].validate

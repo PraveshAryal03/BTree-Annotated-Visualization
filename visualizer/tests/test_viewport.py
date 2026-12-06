@@ -4,9 +4,17 @@ import pytest
 
 from btree_stepper.core import Node, Phase, Step
 from btree_stepper.ui.layout import CELL_H, layout_tree
-from btree_stepper.ui.viewport import (MAX_FIT_SCALE, MAX_ZOOM, MIN_READABLE_SCALE,
-                                       MIN_ZOOM, Rect, auto_scale, fit_scale,
-                                       focus_region, step_zoom)
+from btree_stepper.ui.viewport import (
+    MAX_FIT_SCALE,
+    MAX_ZOOM,
+    MIN_READABLE_SCALE,
+    MIN_ZOOM,
+    Rect,
+    auto_scale,
+    fit_scale,
+    focus_region,
+    step_zoom,
+)
 
 TREE = Node((20, 40), (Node((10,)), Node((30,)), Node((50, 60))))
 

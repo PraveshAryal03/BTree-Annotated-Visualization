@@ -9,8 +9,7 @@ from __future__ import annotations
 
 from ..node import Node, Path, node_at
 from ..steps import Phase, Recorder, Rules, Step
-from .pool import (deal, even_sizes, gather, gather_one, keys_word, labels,
-                   paths, regroup)
+from .pool import deal, even_sizes, gather, gather_one, keys_word, labels, paths, regroup
 
 
 def try_redistribute(rec: Recorder, tree: Node, path: Path,

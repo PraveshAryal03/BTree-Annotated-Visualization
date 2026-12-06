@@ -1,10 +1,10 @@
 """B+ tree insert: the key stays in the leaf and only a copy goes up."""
 
 import pytest
-
 from bplus_checks import assert_operation_contract, steps_in
-from btree_stepper.core import Node, Phase, Rules, TreeKind, algorithms_for
 from helpers import assert_valid, build
+
+from btree_stepper.core import Node, Phase, Rules, TreeKind, algorithms_for
 
 RULES = Rules(3, TreeKind.BPLUS)
 insert = algorithms_for(TreeKind.BPLUS).insert

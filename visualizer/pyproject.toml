@@ -6,7 +6,7 @@ requires-python = ">=3.11"
 dependencies = ["PySide6>=6.6"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pytest-cov>=5"]
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6", "mypy>=1.10"]
 
 [project.scripts]
 btree-stepper = "btree_stepper.__main__:main"
@@ -21,3 +21,20 @@ where = ["src"]
 [tool.pytest.ini_options]
 pythonpath = ["src", "tests"]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, import order, bugbear, pyupgrade and naming.
+select = ["E", "F", "W", "I", "B", "UP", "N"]
+
+[tool.ruff.lint.per-file-ignores]
+# The UI tests set QT_QPA_PLATFORM before importing Qt, so imports come late.
+"tests/test_ui*.py" = ["E402"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["src"]
+strict = true

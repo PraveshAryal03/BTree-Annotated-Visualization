@@ -45,11 +45,11 @@ class Timeline:
         return (self.step_index < len(op.steps) - 1
                 or self.op_index < len(self.operations) - 1)
 
-    def add(self, operation: Operation) -> "Timeline":
+    def add(self, operation: Operation) -> Timeline:
         return replace(self, operations=self.operations + (operation,),
                        op_index=len(self.operations), step_index=0)
 
-    def forward(self) -> "Timeline":
+    def forward(self) -> Timeline:
         if not self.can_go_forward:
             return self
         op = self.current_operation
@@ -58,7 +58,7 @@ class Timeline:
             return replace(self, step_index=self.step_index + 1)
         return replace(self, op_index=self.op_index + 1, step_index=0)
 
-    def back(self) -> "Timeline":
+    def back(self) -> Timeline:
         if not self.can_go_back:
             return self
         if self.step_index > 0:
@@ -67,18 +67,18 @@ class Timeline:
         return replace(self, op_index=self.op_index - 1,
                        step_index=len(previous.steps) - 1)
 
-    def goto(self, op_index: int, step_index: int) -> "Timeline":
+    def goto(self, op_index: int, step_index: int) -> Timeline:
         if not 0 <= op_index < len(self.operations):
             raise IndexError("operation index out of range")
         if not 0 <= step_index < len(self.operations[op_index].steps):
             raise IndexError("step index out of range")
         return replace(self, op_index=op_index, step_index=step_index)
 
-    def to_start(self) -> "Timeline":
+    def to_start(self) -> Timeline:
         """Jump to the very first step of the very first operation."""
         return replace(self, op_index=0, step_index=0) if self.operations else self
 
-    def to_end(self) -> "Timeline":
+    def to_end(self) -> Timeline:
         """Jump to the very last step of the very last operation."""
         if not self.operations:
             return self

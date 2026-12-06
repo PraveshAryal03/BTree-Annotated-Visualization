@@ -71,7 +71,7 @@ def _place(node: Node, path: Path, left: float, depth: int,
     else:
         widths = [_subtree_width(c, gap) for c in node.children]
         cursor = left + (total - sum(widths) - gap * (len(widths) - 1)) / 2
-        for i, (child, w) in enumerate(zip(node.children, widths)):
+        for i, (child, w) in enumerate(zip(node.children, widths, strict=True)):
             _place(child, path + (i,), cursor, depth + 1, boxes, gap)
             cursor += w + gap
         first = boxes[path + (0,)].center_x
