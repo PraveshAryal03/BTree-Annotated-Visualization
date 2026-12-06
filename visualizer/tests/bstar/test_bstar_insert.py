@@ -104,21 +104,6 @@ def _check_insert(op, before, r):
         _assert_three_results_full(op, r)
 
 
-COPIES_COST_MORE = pytest.mark.xfail(strict=True, reason=(
-    "B+ layout: every key sits in a leaf AND ~1 in 3 is copied up as a "
-    "signpost, so at small orders the copies outweigh the fuller nodes. "
-    "The B* tree should be compared with the B+ tree, which shares its layout."))
-
-
-@pytest.mark.parametrize("order", [pytest.param(4, marks=COPIES_COST_MORE),
-                                   pytest.param(5, marks=COPIES_COST_MORE), 6, 7])
-def test_bstar_uses_no_more_nodes_than_a_btree(order):
-    keys = random.Random(order).sample(range(10_000), 500)
-    bstar = build(keys, order, TreeKind.BSTAR)
-    btree = build(keys, order, TreeKind.BTREE)
-    assert count_nodes(bstar) <= count_nodes(btree)
-
-
 @pytest.mark.parametrize("order", range(3, 8))
 def test_bstar_uses_fewer_nodes_than_a_bplus_tree(order):
     """Same layout, so this isolates what 2->3 splits and redistribution buy."""

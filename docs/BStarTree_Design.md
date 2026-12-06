@@ -283,8 +283,33 @@ for the nodes taking part, leaf links and the occupancy bars from section 7.
 | Redistribution preferred over split | Inserting into a full node with a non-full sibling creates **no** new node |
 | 2→3 split occurs | Inserting into a full node whose sibling is also full increases node count by exactly one and leaves three nodes ~2/3 full |
 | 3→2 merge occurs | Deleting to underflow with minimal siblings decreases node count by exactly one |
-| Occupancy benchmark | For the same key sequence, B\*Tree node count is lower than B-tree node count — in `tests/bstar/test_bstar_insert.py` |
+| Occupancy benchmark | For the same key sequence, the B\*Tree uses fewer nodes than the B+ tree at every order, in `tests/bstar/test_bstar_insert.py` |
+| Fullness benchmark | Non-root B\* nodes average at least 2/3 full, and fuller than B-tree nodes, at orders 4 to 7 |
+| Narration | No "(s)" plurals, no step repeated word for word, no "N keys instead of N", and redistribute text stays short, at orders 3 to 7, in `tests/bstar/test_bstar_narration.py` |
 | Step contract | Every step's paths exist in its own snapshot, and the last step is `DONE` |
+
+### 9.1 Why the node count is compared with the B+ tree
+
+The first plan compared the B\*Tree with the B-tree. That turned out to be the
+wrong yardstick. Our B\*Tree uses the B+ layout: every key sits in a leaf, and
+about one key in three is also copied up as a signpost. Those copies cost nodes
+that a B-tree never pays for, so at small orders they cancel out what the fuller
+nodes save. The B+ tree has the same layout, so comparing against it shows only
+what redistribution and 2→3 splits buy.
+
+Node counts for the same 500 random keys (seeded by the order, as in the tests):
+
+| Order | B-tree | B+ tree | B\*Tree | B\* vs B+ | B\* vs B-tree |
+|---|---|---|---|---|---|
+| 3 | 376 | 574 | 482 | 16% fewer | 28% more |
+| 4 | 263 | 331 | 265 | 20% fewer | 1% more |
+| 5 | 179 | 232 | 185 | 20% fewer | 3% more |
+| 6 | 151 | 182 | 139 | 24% fewer | 8% fewer |
+| 7 | 125 | 144 | 119 | 17% fewer | 5% fewer |
+
+At orders 3 and 5 the B\* minimum is the same number as the B-tree minimum
+(1 and 2 keys). The narration says so in those cases, instead of contrasting the
+two minimums.
 
 ---
 

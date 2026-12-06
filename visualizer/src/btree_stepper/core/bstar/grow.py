@@ -40,27 +40,25 @@ def _redistribute(rec: Recorder, tree: Node, path: Path, first: int) -> Node:
     parent_path = path[:-1]
     parent = node_at(tree, parent_path)
     old, old_sep = parent.children[first:first + 2], parent.keys[first]
-    overfull = parent.children[path[-1]]
     pool = gather(tree, parent_path, first, 2)
     nodes, seps = deal(pool, even_sizes(pool.room(2), 2))
     tree = regroup(tree, parent_path, first, 2, nodes, seps)
     if pool.leaf:
-        how = (f"The {len(pool.keys)} keys of {labels(old)} are shared out as evenly "
-               f"as possible: {labels(nodes)}. The parent signpost {old_sep} becomes "
-               f"{seps[0]}, a copy of the first key of the right leaf.")
+        how = (f"The {len(pool.keys)} keys of the two leaves are shared out "
+               f"{len(nodes[0].keys)} + {len(nodes[1].keys)}. The parent signpost "
+               f"{old_sep} becomes {seps[0]}, a copy of the first key of the right "
+               "leaf.")
     else:
         how = (f"The keys rotate through the parent: the separator {old_sep} comes "
-               f"down into the pool and {seps[0]} goes up in its place, giving "
-               f"{labels(nodes)}. Child pointers travel with their keys.")
+               f"down into the pool and {seps[0]} goes up in its place. Child "
+               "pointers travel with their keys.")
     rec.add(Step(
         tree=tree, phase=Phase.REDISTRIBUTE, focus=path,
         group=paths(parent_path, first, 2), marked=((parent_path, first),),
         title=f"Redistribute: {labels(old)} → {labels(nodes)}",
         detail=f"{how} No node was created and the tree did not grow: this is "
                "the B* tree's defining move. A B-tree or B+ tree would have split "
-               f"{overfull.label()} 1→2 here, "
-               "making a new half-full node. The parent still has the same number "
-               "of children, so nothing above can overflow.",
+               "the overfull node 1→2 here, making a new half-full node.",
     ))
     return tree
 
@@ -150,8 +148,15 @@ def split_root(rec: Recorder, tree: Node, rules: Rules) -> Node:
                f"{rules.root_max_keys} a B* root may hold. It has no siblings to "
                "share with, so, just like a B-tree, it splits 1→2 and a new root "
                f"is made above it. {moved} This is the only way a B* tree grows "
-               f"taller. The root was allowed {rules.root_max_keys} keys instead of "
-               f"{rules.max_keys} so that both halves now have at least "
-               f"{keys_word(rules.min_keys)} and meet the two-thirds rule.",
+               f"taller.{_root_allowance(rules)}",
     ))
     return new_root
+
+
+def _root_allowance(rules: Rules) -> str:
+    """Explain the bigger root only at the orders where it is actually bigger."""
+    if rules.root_max_keys == rules.max_keys:
+        return ""
+    return (f" The root was allowed {rules.root_max_keys} keys instead of "
+            f"{rules.max_keys} so that both halves now have at least "
+            f"{keys_word(rules.min_keys)} and meet the two-thirds rule.")
