@@ -95,16 +95,10 @@ def _fix_underflow(rec: Recorder, tree: Node, path: Path, rules: Rules) -> Node 
                        f"{rules.min_keys}. No repair is needed.",
             ))
             return tree
-        btree_min = Rules(rules.order, TreeKind.BTREE).min_keys
         rec.add(Step(
             tree=tree, phase=Phase.CHECK, focus=path, warn=(path,),
             title=f"Too few keys: {node.label()}",
-            detail=f"Every node except the root needs at least "
-                   f"{keys_word(rules.min_keys)} in a B* tree, so it stays about "
-                   f"two-thirds full (a "
-                   f"B-tree of order {rules.order} needs only {btree_min}). This one "
-                   f"has {len(node.keys)}. First we look for a neighbour with a "
-                   "spare key.",
+            detail=_too_few_why(rules, len(node.keys)),
         ))
         repaired = try_borrow(rec, tree, path, rules)
         if repaired is not None:
@@ -113,6 +107,20 @@ def _fix_underflow(rec: Recorder, tree: Node, path: Path, rules: Rules) -> Node 
         if parent is None:
             return tree
         path = parent
+
+
+def _too_few_why(rules: Rules, has: int) -> str:
+    btree_min = Rules(rules.order, TreeKind.BTREE).min_keys
+    if btree_min == rules.min_keys:
+        contrast = (f"At order {rules.order} this is the same minimum as a B-tree; "
+                    "the B* tree stays fuller because it shares keys before it "
+                    "splits.")
+    else:
+        contrast = (f"That keeps it about two-thirds full (a B-tree of order "
+                    f"{rules.order} needs only {btree_min}).")
+    return (f"Every node except the root needs at least {keys_word(rules.min_keys)} "
+            f"in a B* tree. {contrast} This one has {has}. First we look for a "
+            "neighbour with a spare key.")
 
 
 def _fix_root(rec: Recorder, tree: Node, rules: Rules) -> Node | None:
