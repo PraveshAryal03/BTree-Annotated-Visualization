@@ -41,6 +41,10 @@ python -m btree_stepper
 5. Click any operation in **History**, or any line in **Steps**, to jump there.
    You can go back as far as you like. A new operation always starts from the
    latest tree, so nothing you did earlier is lost.
+6. **Zoom and pan:** use **−**, **+** and **Fit** in the corner of the tree, the
+   mouse wheel, or Ctrl + / Ctrl − / Ctrl 0. Drag the tree to move around it.
+   A large tree is never shrunk below a readable size; the view scrolls
+   instead and follows the node being worked on at every step.
 
 ### What is different in B+ and B* trees
 
@@ -74,6 +78,8 @@ src/btree_stepper/
     tree_view.py     draws one step (nodes, edges, arrow, highlights)
     decor.py         signposts, leaf links, occupancy per tree kind (pure)
     layout.py        where each node goes (pure math)
+    viewport.py      zoom limits and what to keep in view (pure math)
+    zoom_bar.py      the − / + / Fit buttons over the tree
     narration_panel.py, controls.py, sidebar.py, theme.py
 tests/           pytest suite (core + offscreen UI smoke tests)
 docs/            QT_PRIMER.md, DESIGN_NOTES.md

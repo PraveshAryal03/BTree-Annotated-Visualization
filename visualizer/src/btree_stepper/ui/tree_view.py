@@ -1,23 +1,31 @@
-"""Draws one Step: the tree snapshot plus its highlights and the arrow."""
+"""Draws one Step: the tree snapshot plus its highlights and the arrow.
+
+Also handles zoom and pan: see ``viewport.py`` for the rules.
+"""
 
 from __future__ import annotations
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPen, QPolygonF
+from PySide6.QtGui import (QBrush, QColor, QFont, QKeySequence, QPainter, QPen,
+                           QPolygonF, QShortcut)
 from PySide6.QtWidgets import QGraphicsScene, QGraphicsView
 
 from btree_stepper.core import Node, Path, Rules, Step, node_at
 
 from . import decor, theme
 from .layout import CELL_H, CELL_W, LINKED_GAP, SIBLING_GAP, Box, layout_tree
+from .viewport import Rect, auto_scale, fit_scale, focus_region, step_zoom
+from .zoom_bar import ZoomBar
 
 ARROW_GAP = 8
 ARROW_SIZE = 22
-MAX_ZOOM = 1.4
 BAR_GAP = 4       # space between a node and its occupancy bar
 BAR_H = 5
 LINK_HEAD = 7
 NO_PEN = Qt.PenStyle.NoPen
+SCENE_MARGIN = 30
+BAR_MARGIN = 8       # zoom bar distance from the corner
+Anchor = QGraphicsView.ViewportAnchor
 
 
 class TreeView(QGraphicsView):
@@ -30,10 +38,32 @@ class TreeView(QGraphicsView):
         self._key_font = QFont("Segoe UI", 12, QFont.Weight.Bold)
         self._label_font = QFont("Segoe UI", 9, QFont.Weight.Bold)
         self._rules = Rules(3)
+        self._zoom: float | None = None     # None: automatic fit; else the user's scale
+        self._boxes: dict[Path, Box] = {}
+        self._step: Step | None = None
+        self.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)
+        self.setTransformationAnchor(Anchor.AnchorUnderMouse)
+        self.setResizeAnchor(Anchor.AnchorViewCenter)
+        self.zoom_bar = ZoomBar(self)
+        self.zoom_bar.zoom_in.connect(lambda: self.zoom_by(1))
+        self.zoom_bar.zoom_out.connect(lambda: self.zoom_by(-1))
+        self.zoom_bar.fit.connect(self.fit_to_window)
+        self._add_shortcuts()
         self.show_step(None)
 
+    def _add_shortcuts(self) -> None:
+        for keys, action in ((QKeySequence.StandardKey.ZoomIn, lambda: self.zoom_by(1)),
+                             (QKeySequence("Ctrl+="), lambda: self.zoom_by(1)),
+                             (QKeySequence.StandardKey.ZoomOut, lambda: self.zoom_by(-1)),
+                             (QKeySequence("Ctrl+0"), self.fit_to_window)):
+            QShortcut(keys, self, action)
+
     def show_step(self, step: Step | None, rules: Rules | None = None) -> None:
+        if rules is not None and rules != self._rules:
+            self._zoom = None               # a new kind of tree starts at the automatic fit
         self._rules = rules or self._rules
+        self._step = step
+        self._boxes = {}
         scene = self.scene()
         scene.clear()
         if step is None or step.tree is None:
@@ -42,10 +72,11 @@ class TreeView(QGraphicsView):
             text.setBrush(QColor(theme.MUTED_TEXT))
         else:
             self._draw_tree(step, step.tree)
-        self._fit()
+        self._apply_view()
 
     def _draw_tree(self, step: Step, tree: Node) -> None:
         boxes = layout_tree(tree, LINKED_GAP if self._rules.uses_signposts else SIBLING_GAP)
+        self._boxes = boxes
         bars = decor.occupancy(self._rules, tree, ()) is not None
         self._draw_edges(boxes, step, BAR_GAP + BAR_H if bars else 0)
         self._draw_leaf_links(boxes, step, tree)
@@ -147,17 +178,69 @@ class TreeView(QGraphicsView):
                                         QPen(NO_PEN), QBrush(QColor(theme.BACKGROUND)))
         backdrop.setZValue(label.zValue() - 1)
 
-    def _fit(self) -> None:
-        rect = self.scene().itemsBoundingRect().adjusted(-30, -30, 30, 30)
-        self.setSceneRect(rect)
+    # ---- zoom and pan ------------------------------------------------------
+
+    @property
+    def is_zoomed(self) -> bool:
+        """True after the user zooms; False while the view fits itself."""
+        return self._zoom is not None
+
+    def zoom_by(self, steps: float, under_mouse: bool = False) -> None:
+        current = self.transform().m11()
+        self._zoom = step_zoom(current, steps)
+        self.setTransformationAnchor(Anchor.AnchorUnderMouse if under_mouse
+                                     else Anchor.AnchorViewCenter)
+        self.scale(self._zoom / current, self._zoom / current)
+        self.setTransformationAnchor(Anchor.AnchorUnderMouse)
+        self.zoom_bar.show_scale(self._zoom)
+
+    def fit_to_window(self) -> None:
+        self._zoom = None
+        self._apply_view()
+
+    def wheelEvent(self, event) -> None:  # noqa: N802 (Qt naming)
+        notches = event.angleDelta().y() / 120
+        if notches:
+            self.zoom_by(notches, under_mouse=True)
+        event.accept()
+
+    def _set_scale(self, scale: float) -> None:
         self.resetTransform()
-        if rect.width() <= 0 or rect.height() <= 0:
+        self.scale(scale, scale)
+        self.zoom_bar.show_scale(scale)
+
+    def _apply_view(self) -> None:
+        bounds = self.scene().itemsBoundingRect().adjusted(
+            -SCENE_MARGIN, -SCENE_MARGIN, SCENE_MARGIN, SCENE_MARGIN)
+        self.setSceneRect(bounds)
+        content = Rect(bounds.x(), bounds.y(), bounds.width(), bounds.height())
+        port = self.viewport().rect()
+        if content.width <= 0 or content.height <= 0:
             return
-        view = self.viewport().rect()
-        factor = min(view.width() / rect.width(), view.height() / rect.height(), MAX_ZOOM)
-        self.scale(factor, factor)
-        self.centerOn(rect.center())
+        if self._zoom is None:
+            scale = auto_scale(content, port.width(), port.height())
+            self._set_scale(scale)
+            region = self._region(scale)
+            whole_tree_fits = fit_scale(content, port.width(), port.height()) >= scale
+            self.centerOn(*(content.center if whole_tree_fits or region is None
+                            else region.center))
+            return
+        region = self._region(self._zoom)       # manual: keep the user's scale and pan
+        if region is not None:
+            self.ensureVisible(QRectF(region.x, region.y, region.width, region.height),
+                               SCENE_MARGIN, SCENE_MARGIN)
+
+    def _region(self, scale: float) -> Rect | None:
+        if self._step is None:
+            return None
+        port = self.viewport().rect()
+        return focus_region(self._boxes, self._step, port.width() / scale,
+                            port.height() / scale)
 
     def resizeEvent(self, event) -> None:  # noqa: N802 (Qt naming)
         super().resizeEvent(event)
-        self._fit()
+        self.zoom_bar.adjustSize()
+        port = self.viewport().geometry()
+        self.zoom_bar.move(port.right() - self.zoom_bar.width() - BAR_MARGIN,
+                           port.top() + BAR_MARGIN)
+        self._apply_view()
