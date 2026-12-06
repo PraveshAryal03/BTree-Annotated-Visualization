@@ -1,4 +1,12 @@
-"""Colors used by the visualizer, in one place."""
+"""Colors, fonts and the app palette, in one place.
+
+The app always uses this light theme, even when the OS is in dark mode. The
+tree and narration colours are tuned for a light background, so following
+the system palette gave a dark toolbar next to a white tree.
+"""
+
+from PySide6.QtGui import QColor, QFont, QPalette
+from PySide6.QtWidgets import QApplication
 
 from btree_stepper.core import Phase
 
@@ -21,6 +29,15 @@ OCCUPANCY_TRACK = "#e5e7eb"
 OCCUPANCY_OK = "#16a34a"
 OCCUPANCY_LOW = "#d97706"
 
+COMPARE_BORDER = "#92400e"  # solid border on the compared cell
+MARKED_BORDER = "#166534"   # dotted border on a moved cell, so it differs by shape too
+FOCUS_FILL = "#dbeafe"      # legend swatches
+WARN_FILL = "#fee2e2"
+FOUND_FILL = "#f0fdf4"      # range search results strip
+ERROR_TEXT = "#b91c1c"      # input errors
+
+BASE_POINT_SIZE = 10
+
 PHASE_COLORS = {
     Phase.START: "#64748b",
     Phase.COMPARE: "#b45309",
@@ -41,3 +58,36 @@ PHASE_COLORS = {
     Phase.SPLIT_2_TO_3: "#be123c",
     Phase.MERGE_3_TO_2: "#a16207",
 }
+
+
+def font(point_size: int, bold: bool = False) -> QFont:
+    """The system UI font at a given size. No family name: what exists differs per OS."""
+    result = QFont(QApplication.font())
+    result.setPointSize(point_size)
+    result.setBold(bold)
+    return result
+
+
+def apply(app: QApplication) -> None:
+    """Fusion style, the system font and one light palette for every widget."""
+    app.setStyle("Fusion")
+    app.setFont(font(BASE_POINT_SIZE))
+    app.setPalette(_light_palette())
+
+
+def _light_palette() -> QPalette:
+    roles = QPalette.ColorRole
+    colors = {
+        roles.Window: BACKGROUND, roles.Base: PANEL, roles.AlternateBase: BACKGROUND,
+        roles.Button: "#eef0f4", roles.Text: TEXT, roles.WindowText: TEXT,
+        roles.ButtonText: TEXT, roles.ToolTipBase: PANEL, roles.ToolTipText: TEXT,
+        roles.PlaceholderText: MUTED_TEXT, roles.Highlight: FOCUS,
+        roles.HighlightedText: "#ffffff", roles.BrightText: "#ffffff",
+    }
+    palette = QPalette()
+    for role, color in colors.items():
+        palette.setColor(role, QColor(color))
+    disabled = QPalette.ColorGroup.Disabled
+    for role in (roles.Text, roles.WindowText, roles.ButtonText):
+        palette.setColor(disabled, role, QColor("#9aa3b2"))
+    return palette

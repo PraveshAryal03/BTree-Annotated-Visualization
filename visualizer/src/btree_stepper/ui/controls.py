@@ -8,6 +8,8 @@ from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QLineEdit,
 
 from btree_stepper.core import MAX_ORDER, MIN_ORDER, Rules, TreeKind
 
+from . import theme
+
 DEFAULT_ORDER = 3
 DEFAULT_KIND = TreeKind.BTREE
 RANGE_OFF_TIP = "Range search is not available for this tree type yet."
@@ -58,7 +60,7 @@ class InputBar(QWidget):
         self.range_btn = QPushButton("Search range")
         self.range_btn.clicked.connect(self._request_range)
         self.error_label = QLabel()
-        self.error_label.setStyleSheet("color:#b91c1c;")
+        self.error_label.setStyleSheet(f"color:{theme.ERROR_TEXT}; font-weight:bold;")
 
     def _top_row(self) -> QHBoxLayout:
         row = QHBoxLayout()
@@ -143,6 +145,12 @@ class NavBar(QWidget):
         self.speed.setInvertedAppearance(True)
         self.speed.setFixedWidth(120)
         self.speed.setToolTip("Auto-play speed")
+        for button, tip in ((self.restart_btn, "Go to the very first step (Home)"),
+                            (self.back_btn, "Go back one step (←)"),
+                            (self.next_btn, "Go forward one step (→)"),
+                            (self.end_btn, "Go to the very last step (End)"),
+                            (self.play_btn, "Step forward on a timer (Space)")):
+            button.setToolTip(tip)
 
         layout = QHBoxLayout(self)
         for w in (self.restart_btn, self.back_btn, self.next_btn, self.end_btn):

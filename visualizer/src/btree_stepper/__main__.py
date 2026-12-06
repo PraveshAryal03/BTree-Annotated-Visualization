@@ -2,16 +2,15 @@
 
 import sys
 
-from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QApplication
 
+from btree_stepper.ui import theme
 from btree_stepper.ui.main_window import MainWindow
 
 
 def main() -> int:
     app = QApplication(sys.argv)
-    app.setStyle("Fusion")
-    app.setFont(QFont("Segoe UI", 10))
+    theme.apply(app)
     window = MainWindow()
     window.show()
     return app.exec()

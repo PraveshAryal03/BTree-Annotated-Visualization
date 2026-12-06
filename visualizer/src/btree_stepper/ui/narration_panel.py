@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout
 
 from btree_stepper.core import Rules, Step, TreeKind
@@ -11,9 +10,10 @@ from btree_stepper.core import Rules, Step, TreeKind
 from . import theme
 
 
-def _swatch(color: str, text: str, border: str | None = None) -> QLabel:
+def _swatch(color: str, text: str, border: str = "") -> QLabel:
+    """``border`` is a CSS border, e.g. ``"3px double red"``. Shapes match the tree."""
     box = QLabel(text)
-    edge = f"border:2px dashed {border};" if border else ""
+    edge = f"border:{border};" if border else ""
     box.setStyleSheet(f"background:{color}; color:{theme.TEXT}; padding:2px 8px;"
                       f"border-radius:4px; {edge}")
     return box
@@ -36,17 +36,17 @@ class NarrationPanel(QFrame):
         self._counter.setStyleSheet(f"color:{theme.MUTED_TEXT};")
 
         self._title = QLabel()
-        self._title.setFont(QFont("Segoe UI", 15, QFont.Weight.Bold))
+        self._title.setFont(theme.font(15, bold=True))
         self._title.setWordWrap(True)
 
         self._detail = QLabel()
-        self._detail.setFont(QFont("Segoe UI", 12))
+        self._detail.setFont(theme.font(12))
         self._detail.setWordWrap(True)
         self._detail.setTextFormat(Qt.TextFormat.PlainText)
 
         self.found_label = QLabel()
         self.found_label.setStyleSheet(
-            f"background:#f0fdf4; color:{theme.TEXT}; padding:3px 8px; border-radius:4px;")
+            f"background:{theme.FOUND_FILL}; color:{theme.TEXT}; padding:3px 8px; border-radius:4px;")
         self.found_label.hide()
 
         self._rules = QLabel()
@@ -68,12 +68,17 @@ class NarrationPanel(QFrame):
     def _legend(self) -> QHBoxLayout:
         self.signpost_swatch = _swatch(theme.SIGNPOST,
                                        "signpost (copy) – the real key is in a leaf")
-        self.group_swatch = _swatch("#ffffff", "taking part in this step", theme.GROUP)
+        self.group_swatch = _swatch(theme.PANEL, "taking part in this step",
+                                    f"2px dashed {theme.GROUP}")
         legend = QHBoxLayout()
-        legend.addWidget(_swatch(theme.COMPARE, "being compared"))
-        legend.addWidget(_swatch(theme.MARKED, "just added / moved"))
-        legend.addWidget(_swatch("#dbeafe", "▼ current node"))
-        legend.addWidget(_swatch("#fee2e2", "breaks a rule"))
+        legend.addWidget(_swatch(theme.COMPARE, "being compared",
+                                 f"2px solid {theme.COMPARE_BORDER}"))
+        legend.addWidget(_swatch(theme.MARKED, "just added / moved",
+                                 f"2px dotted {theme.MARKED_BORDER}"))
+        legend.addWidget(_swatch(theme.FOCUS_FILL, "▼ current node",
+                                 f"2px solid {theme.FOCUS}"))
+        legend.addWidget(_swatch(theme.WARN_FILL, "breaks a rule",
+                                 f"3px double {theme.WARN}"))
         legend.addWidget(self.group_swatch)
         legend.addWidget(self.signpost_swatch)
         legend.addStretch(1)
@@ -87,6 +92,8 @@ class NarrationPanel(QFrame):
     def show_step(self, step: Step | None, counter: str) -> None:
         self._counter.setText(counter)
         self._show_found(step)
+        # The Done step already ends with the rules summary; don't repeat it below.
+        self._rules.setVisible(step is None or self._rules.text() not in step.detail)
         if step is None:
             self._badge.hide()
             self.group_swatch.hide()

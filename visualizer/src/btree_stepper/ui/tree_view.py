@@ -6,7 +6,7 @@ Also handles zoom and pan: see ``viewport.py`` for the rules.
 from __future__ import annotations
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import (QBrush, QColor, QFont, QKeySequence, QPainter, QPen,
+from PySide6.QtGui import (QBrush, QColor, QKeySequence, QPainter, QPen,
                            QPolygonF, QShortcut)
 from PySide6.QtWidgets import QGraphicsScene, QGraphicsView
 
@@ -26,6 +26,8 @@ NO_PEN = Qt.PenStyle.NoPen
 SCENE_MARGIN = 30
 BAR_MARGIN = 8       # zoom bar distance from the corner
 Anchor = QGraphicsView.ViewportAnchor
+ARROW_Z = 10        # the arrow and its label sit above edges and nodes
+HIGHLIGHT_BORDER = 3
 
 
 class TreeView(QGraphicsView):
@@ -35,8 +37,8 @@ class TreeView(QGraphicsView):
         self.setRenderHint(QPainter.RenderHint.Antialiasing)
         self.setBackgroundBrush(QColor(theme.BACKGROUND))
         self.setMinimumHeight(260)
-        self._key_font = QFont("Segoe UI", 12, QFont.Weight.Bold)
-        self._label_font = QFont("Segoe UI", 9, QFont.Weight.Bold)
+        self._key_font = theme.font(12, bold=True)
+        self._label_font = theme.font(9, bold=True)
         self._rules = Rules(3)
         self._zoom: float | None = None     # None: automatic fit; else the user's scale
         self._boxes: dict[Path, Box] = {}
@@ -68,7 +70,7 @@ class TreeView(QGraphicsView):
         scene.clear()
         if step is None or step.tree is None:
             message = "The tree is empty.\nType a number and press Insert."
-            text = scene.addSimpleText(message, QFont("Segoe UI", 13))
+            text = scene.addSimpleText(message, theme.font(13))
             text.setBrush(QColor(theme.MUTED_TEXT))
         else:
             self._draw_tree(step, step.tree)
@@ -121,10 +123,9 @@ class TreeView(QGraphicsView):
         compare = step.compare_index if path == step.focus else None
         resting = theme.SIGNPOST if decor.is_signpost(self._rules, node) else theme.NODE_FILL
         for i, key in enumerate(box.keys):
-            fill = theme.COMPARE if i == compare else \
-                theme.MARKED if i in marked else resting
+            fill, pen = _cell_style(i == compare, i in marked, resting)
             rect = QRectF(box.cell_x(i), box.y, CELL_W, CELL_H)
-            self.scene().addRect(rect, QPen(QColor(theme.NODE_BORDER), 1), QBrush(QColor(fill)))
+            self.scene().addRect(rect, pen, QBrush(QColor(fill)))
             self._add_centered_text(str(key), rect)
         if not box.keys:
             rect = QRectF(box.x, box.y, CELL_W, CELL_H)
@@ -138,7 +139,10 @@ class TreeView(QGraphicsView):
             pen = QPen(QColor(theme.GROUP), 2.5, Qt.PenStyle.DashLine)
             self.scene().addRect(outline.adjusted(-7, -7, 7, 7), pen)
         if path in step.warn:
-            self.scene().addRect(outline.adjusted(-3, -3, 3, 3), QPen(QColor(theme.WARN), 3))
+            # Two lines, not just a red one, so it reads without colour too.
+            pen = QPen(QColor(theme.WARN), 2)
+            self.scene().addRect(outline.adjusted(-3, -3, 3, 3), pen)
+            self.scene().addRect(outline.adjusted(-7, -7, 7, 7), pen)
         elif path == step.focus:
             self.scene().addRect(outline.adjusted(-3, -3, 3, 3), QPen(QColor(theme.FOCUS), 3))
 
@@ -169,8 +173,10 @@ class TreeView(QGraphicsView):
         half = ARROW_SIZE / 2
         triangle = QPolygonF([QPointF(cx, tip_y), QPointF(cx - half, tip_y - ARROW_SIZE),
                               QPointF(cx + half, tip_y - ARROW_SIZE)])
-        self.scene().addPolygon(triangle, QPen(NO_PEN), QBrush(color))
+        arrow = self.scene().addPolygon(triangle, QPen(NO_PEN), QBrush(color))
+        arrow.setZValue(ARROW_Z)
         label = self.scene().addSimpleText("working here", self._label_font)
+        label.setZValue(ARROW_Z)
         label.setBrush(color)
         bounds = label.boundingRect()
         label.setPos(cx - bounds.width() / 2, tip_y - ARROW_SIZE - bounds.height() - 2)
@@ -244,3 +250,14 @@ class TreeView(QGraphicsView):
         self.zoom_bar.move(port.right() - self.zoom_bar.width() - BAR_MARGIN,
                            port.top() + BAR_MARGIN)
         self._apply_view()
+
+
+def _cell_style(compared: bool, marked: bool, resting: str) -> tuple[str, QPen]:
+    """Fill and border for one key cell. Compared and moved cells differ by border
+    style as well as colour."""
+    if compared:
+        return theme.COMPARE, QPen(QColor(theme.COMPARE_BORDER), HIGHLIGHT_BORDER)
+    if marked:
+        return theme.MARKED, QPen(QColor(theme.MARKED_BORDER), HIGHLIGHT_BORDER,
+                                  Qt.PenStyle.DotLine)
+    return resting, QPen(QColor(theme.NODE_BORDER), 1)

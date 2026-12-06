@@ -32,12 +32,14 @@ python -m btree_stepper
 2. Type a number (or several: `10 20 30`) and press **Insert**, **Delete** or
    **Search**. Pressing Enter also inserts.
 3. Press **Next step ▶** (or the → key) to move forward one step at a time.
-   **◀ Previous** (or ←) goes back. **Auto-play** steps for you.
+   **◀ Previous** (or ←) goes back. **Auto-play** (Space) steps for you.
+   See [Keyboard shortcuts](#keyboard-shortcuts) for the rest.
 4. The blue **"working here"** arrow always points at the node the algorithm is
-   looking at. The yellow cell is the key being compared, green cells were
-   just added or moved, and a red outline means the node breaks a rule. A
-   dashed violet outline marks every node taking part in a borrow, split,
-   merge or redistribution.
+   looking at. The yellow cell with a solid border is the key being compared,
+   green cells with a dotted border were just added or moved, and a red
+   double outline means the node breaks a rule. A dashed violet outline marks
+   every node taking part in a borrow, split, merge or redistribution. Each
+   one has its own shape, so they can be told apart without colour.
 5. Click any operation in **History**, or any line in **Steps**, to jump there.
    You can go back as far as you like. A new operation always starts from the
    latest tree, so nothing you did earlier is lost.
@@ -45,6 +47,26 @@ python -m btree_stepper
    mouse wheel, or Ctrl + / Ctrl − / Ctrl 0. Drag the tree to move around it.
    A large tree is never shrunk below a readable size; the view scrolls
    instead and follows the node being worked on at every step.
+
+### Keyboard shortcuts
+
+| Key | Does |
+|-----|------|
+| → | Next step |
+| ← | Previous step |
+| Home | Restart: first step of the first operation |
+| End | Skip to end: last step of the last operation |
+| Space | Start or pause auto-play |
+| Ctrl + / Ctrl − / Ctrl 0 | Zoom in / zoom out / fit |
+| Tab / Shift+Tab | Move between controls |
+| Enter | Insert the typed value (in the Value box) or search the range (in the Range box) |
+
+While you are typing in a box, the arrow keys, Home, End and Space work on
+the text as usual. If a button or drop-down has focus, Space presses it.
+
+On macOS, Tab only reaches text boxes and lists unless **Keyboard
+navigation** is turned on in System Settings → Keyboard. The shortcuts above
+work either way.
 
 ### What is different in B+ and B* trees
 
