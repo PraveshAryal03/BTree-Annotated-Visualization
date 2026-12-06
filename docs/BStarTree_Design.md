@@ -4,7 +4,7 @@
 **Course:** CS 4488, Fall 2026 — Team 3
 **Author:** Saurav Bhusal (Director)
 **Date:** 8 October 2026
-**Status:** Design — no implementation yet
+**Status:** Implemented in `visualizer/src/btree_stepper/core/bstar/` (#47)
 
 ---
 
@@ -57,9 +57,7 @@ to push keys sideways into a sibling that has room. Splitting is the fallback,
 not the first move.
 
 The measurable consequence is fewer nodes for the same number of keys. The
-revived `BenchMarkTests` harness in `tests/ScientificMethod.cs` already reports
-a node-count column, which is the metric that will demonstrate this once the
-B\*Tree exists.
+node-count tests in `visualizer/tests/bstar/test_bstar_insert.py` check this.
 
 ---
 
@@ -207,7 +205,7 @@ Details fixed by the implementation:
 The brief requires an extensive written description at every step, and the
 instructor's feedback requires that the split/merge variants specifically be
 explained. The following statuses therefore need narration. This table is the
-specification for the `StepDescriptions` methods that will be written.
+specification for the B\* narration text in `core/bstar/`.
 
 | Status | The description must make clear |
 |---|---|
@@ -238,8 +236,8 @@ requirements that follow from it.
    important difference in the structure has not been communicated.
 2. **A 2→3 split must show all three result nodes at once**, with the two
    source nodes highlighted in one colour before the step and the three results
-   in another after it. The existing connector supports multiple targets, so
-   this is a matter of passing three node IDs.
+   in another after it. A step's `group` field takes any number of
+   nodes, so this is a matter of listing all three.
 3. **Occupancy should be visible.** A small fill indicator on each node — keys
    held against capacity — makes "two-thirds full" something the student can
    see rather than read. This is what distinguishes the B\*Tree animation from
@@ -252,36 +250,27 @@ requirements that follow from it.
 
 ---
 
-## 8. Fitting the existing architecture
+## 8. Where it lives in the code
 
-The project's annotation pipeline is driven by `NodeStatus` events emitted from
-the tree cores (see `src/BTree-Visualization/Program.cs`). A B\*Tree therefore
-does not need new GUI machinery — it needs new statuses and a new core.
-
-**Planned shape:**
+The original plan here was a C# project feeding `NodeStatus` events to
+`Form1`. The project moved to Python before the B\*Tree was built, so it was
+written as a third tree kind in the shared step contract instead:
 
 ```
-src/BStarTree-Visualization/        new project, net8.0, mirrors the others
-  BStarTree.cs                      Insert / Delete / Search, emits NodeStatus
-  BStarNode.cs                      shared node behaviour, 2/3 occupancy rules
-  BStarLeafNode.cs                  records + sibling links
-  BStarNonLeafNode.cs               routing, redistribution, 2->3 split, 3->2 merge
+visualizer/src/btree_stepper/core/bstar/
+  insert.py     walk to the leaf, insert, then grow.py if it overflows
+  grow.py       redistribute, 2->3 split, 1->2 root split
+  delete.py     walk to the leaf, remove, fix signposts, then shrink.py
+  shrink.py     borrow, 3->2 merge, 2->1 merge
+  pool.py       helpers to gather keys from several nodes and deal them out
+  search.py     same walk as the B+ tree
+  validate.py   checks the 2/3 rule and the root limit after each step
 ```
 
-**Changes outside that project:**
-
-- `NodeStatus`: add the eight values in section 6. They must be added to the
-  enum in the shared `Program.cs` so the GUI switch can handle them.
-- `Form1.ProcessFeedback`: one case per new status, each delegating to
-  `StepDescriptions` — no narration text in `Form1` itself.
-- `StepDescriptions`: eight new methods per section 6.
-- GUI: a third tree mode. The current `chkBTreeTrue` checkbox is already a
-  poor fit for two modes — its name says "B-tree" but checking it selects
-  B+Tree — and it cannot express three. Replace it with a three-way selector
-  before this work starts.
-
-**Reusable as-is:** the step button and one-event-per-press consumption, the
-description panel, the connector line, `GUINode`/`GUITree` layout and drawing.
+Each move is recorded as a `Step` with its own `Phase` (`REDISTRIBUTE`,
+`SPLIT_2_TO_3`, `MERGE_3_TO_2`) and narration text, and the entry in
+`core/registry.py` is all the UI needs. The UI already draws group outlines
+for the nodes taking part, leaf links and the occupancy bars from section 7.
 
 ---
 
@@ -294,8 +283,8 @@ description panel, the connector line, `GUINode`/`GUITree` layout and drawing.
 | Redistribution preferred over split | Inserting into a full node with a non-full sibling creates **no** new node |
 | 2→3 split occurs | Inserting into a full node whose sibling is also full increases node count by exactly one and leaves three nodes ~2/3 full |
 | 3→2 merge occurs | Deleting to underflow with minimal siblings decreases node count by exactly one |
-| Occupancy benchmark | For the same key sequence, B\*Tree node count is lower than B-tree node count — via `BenchMarkTests` |
-| Status ordering | Emitted `NodeStatus` sequences are valid, mirroring the DFA approach in `ThreadTests` |
+| Occupancy benchmark | For the same key sequence, B\*Tree node count is lower than B-tree node count — in `tests/bstar/test_bstar_insert.py` |
+| Step contract | Every step's paths exist in its own snapshot, and the last step is `DONE` |
 
 ---
 
