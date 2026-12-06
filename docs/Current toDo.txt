@@ -11,7 +11,7 @@ Done:
    outlines, B* occupancy bars, range search (#45); dark-mode fix (#46)
 -> CI: pytest with an 80% coverage gate on every push and PR
 -> Old C# code removed from main (kept in history and on the
-   feature/step-visualizer branch)
+   archive/csharp-step-visualizer tag)
 -> Narration fixes from the Task A3 walkthrough: B-tree delete (#51),
    B+ borrow stale signpost (#49, #52)
 -> Restart and Skip to end jump across the whole history (#50)
