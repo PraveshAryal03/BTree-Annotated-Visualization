@@ -78,7 +78,7 @@ mutated. Build new nodes with `replace_at` instead. See `core/steps.py`.
 
 `.github/workflows/python.yml` runs two jobs on every push and pull request:
 
-- **Lint and type check:** `ruff check src tests` and `mypy` (strict, `src/`
+- **Lint and type check:** `ruff check src tests packaging` and `mypy` (strict, `src/`
   only). Any error fails the PR.
 - **Tests:** the pytest suite with an 80% coverage gate, with Qt offscreen, on
   Ubuntu (Python 3.11 and 3.13), Windows and macOS (Python 3.13).
@@ -86,9 +86,47 @@ mutated. Build new nodes with `replace_at` instead. See `core/steps.py`.
 Run the same checks locally before you push:
 
 ```bash
-ruff check src tests      # add --fix to sort imports and similar
+ruff check src tests packaging   # add --fix to sort imports and similar
 mypy
 pytest --cov=btree_stepper
 ```
 
 Both tools read their settings from `pyproject.toml` (line length 100).
+
+## Building the standalone app
+
+```bash
+pip install -e ".[build]"
+python packaging/build.py
+```
+
+This builds the app for the OS you are on into `dist/`, plus a zip named
+after the version and OS. To check that the build starts, run it once with
+`--smoke-test`: it opens the window, runs four inserts, prints a line and quits.
+For example, on macOS:
+
+```bash
+"dist/BTree Step Visualizer.app/Contents/MacOS/BTree Step Visualizer" --smoke-test
+```
+
+## Releasing
+
+`.github/workflows/release.yml` builds Windows, macOS and Linux apps, starts
+each one once, and publishes them.
+
+1. Run the workflow by hand first (Actions, **Release**, **Run workflow**).
+   It only builds, and the zips appear as artifacts on the run. Download them
+   and try them on a computer without Python.
+2. Set `__version__` in `src/btree_stepper/__init__.py` and give the
+   `CHANGELOG.md` entry a date. Merge that into `main`.
+3. Tag `main` and push the tag:
+
+   ```bash
+   git tag v1.0.0
+   git push origin v1.0.0
+   ```
+
+   The workflow refuses a tag that doesn't match `__version__`. When it
+   passes, the Release is created with the three zips and
+   `docs/RELEASE_NOTES.md` as its text.
+
