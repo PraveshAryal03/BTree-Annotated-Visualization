@@ -65,7 +65,15 @@ Read [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) and
 
 MIT. See [LICENSE](LICENSE).
 
+## Team (Fall 2026)
+
+- Pravesh Aryal ([PraveshAryal03](https://github.com/PraveshAryal03))
+- Saurav Bhusal ([Sauravbhusal1](https://github.com/Sauravbhusal1))
+- Himanshu Jha ([himanshujha05](https://github.com/himanshujha05))
+
 ## Past contributors
+
+The Spring 2024 team, who built the original C# version:
 
 - Andreas Kramer
 - Tristan Anderson
