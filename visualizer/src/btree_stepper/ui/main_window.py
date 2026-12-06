@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
-from PySide6.QtWidgets import (QMainWindow, QMessageBox, QSplitter, QVBoxLayout,
-                               QWidget)
+from PySide6.QtWidgets import (QAbstractButton, QApplication, QComboBox, QMainWindow,
+                               QMessageBox, QSplitter, QVBoxLayout, QWidget)
 
 from btree_stepper.core import Rules, Timeline, TreeKind, algorithms_for
 from btree_stepper.core.parsing import parse_keys, parse_range
@@ -68,8 +68,29 @@ class MainWindow(QMainWindow):
         self.nav.play_toggled.connect(self._toggle_play)
         self.nav.speed_changed.connect(lambda ms: self._timer.setInterval(ms))
         self.sidebar.step_chosen.connect(lambda o, s: self._move(self.timeline.goto(o, s)))
-        QShortcut(QKeySequence(Qt.Key.Key_Right), self, self.nav.next_btn.click)
-        QShortcut(QKeySequence(Qt.Key.Key_Left), self, self.nav.back_btn.click)
+        self._add_shortcuts()
+
+    def _add_shortcuts(self) -> None:
+        """Arrow keys, Home, End and Space. A text box that has focus keeps
+        these keys for itself, so typing is never interrupted."""
+        nav = self.nav
+        for key, action in ((Qt.Key.Key_Right, nav.next_btn.click),
+                            (Qt.Key.Key_Left, nav.back_btn.click),
+                            (Qt.Key.Key_Home, nav.restart_btn.click),
+                            (Qt.Key.Key_End, nav.end_btn.click),
+                            (Qt.Key.Key_Space, self._space_pressed)):
+            QShortcut(QKeySequence(key), self, action)
+
+    def _space_pressed(self) -> None:
+        """Space plays or pauses, unless a button or drop-down has focus: then Space
+        does what it normally does there, so keyboard users can still press it."""
+        focused = QApplication.focusWidget()
+        if isinstance(focused, QAbstractButton):
+            focused.animateClick()
+        elif isinstance(focused, QComboBox):
+            focused.showPopup()
+        elif self.nav.play_btn.isEnabled():
+            self.nav.play_btn.toggle()
 
     # ---- actions ---------------------------------------------------------
 
