@@ -76,5 +76,19 @@ mutated. Build new nodes with `replace_at` instead. See `core/steps.py`.
 
 ## Continuous integration
 
-`.github/workflows/python.yml` runs the test suite with coverage on Python
-3.11 and 3.13 for every push and pull request.
+`.github/workflows/python.yml` runs two jobs on every push and pull request:
+
+- **Lint and type check:** `ruff check src tests` and `mypy` (strict, `src/`
+  only). Any error fails the PR.
+- **Tests:** the pytest suite with an 80% coverage gate, with Qt offscreen, on
+  Ubuntu (Python 3.11 and 3.13), Windows and macOS (Python 3.13).
+
+Run the same checks locally before you push:
+
+```bash
+ruff check src tests      # add --fix to sort imports and similar
+mypy
+pytest --cov=btree_stepper
+```
+
+Both tools read their settings from `pyproject.toml` (line length 100).

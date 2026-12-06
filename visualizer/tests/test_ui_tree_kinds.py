@@ -9,8 +9,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from btree_stepper.core import (Node, Operation, Phase, Rules, Step,  # noqa: E402
-                                TreeKind, algorithms_for)
+from btree_stepper.core import Node, Operation, Phase, Rules, Step, TreeKind, algorithms_for  # noqa: E402
 from btree_stepper.ui import main_window as mw  # noqa: E402
 from btree_stepper.ui import theme  # noqa: E402
 from btree_stepper.ui.tree_view import TreeView  # noqa: E402

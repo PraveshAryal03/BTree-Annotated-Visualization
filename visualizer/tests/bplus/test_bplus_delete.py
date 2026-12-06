@@ -3,10 +3,10 @@
 import random
 
 import pytest
-
 from bplus_checks import assert_operation_contract, internal_keys, steps_in
-from btree_stepper.core import Node, Phase, Rules, TreeKind, algorithms_for
 from helpers import assert_valid, build
+
+from btree_stepper.core import Node, Phase, Rules, TreeKind, algorithms_for
 
 ORDER3 = Rules(3, TreeKind.BPLUS)
 ORDER5 = Rules(5, TreeKind.BPLUS)

@@ -46,7 +46,8 @@ class NarrationPanel(QFrame):
 
         self.found_label = QLabel()
         self.found_label.setStyleSheet(
-            f"background:{theme.FOUND_FILL}; color:{theme.TEXT}; padding:3px 8px; border-radius:4px;")
+            f"background:{theme.FOUND_FILL}; color:{theme.TEXT}; "
+            "padding:3px 8px; border-radius:4px;")
         self.found_label.hide()
 
         self._rules = QLabel()

@@ -3,11 +3,10 @@
 import random
 
 import pytest
-
 from bplus_checks import assert_operation_contract, steps_in
-from btree_stepper.core import (Node, Phase, Rules, TreeKind, algorithms_for, height,
-                                leaf_paths)
 from helpers import build
+
+from btree_stepper.core import Node, Phase, Rules, TreeKind, algorithms_for, height, leaf_paths
 
 RULES = Rules(3, TreeKind.BPLUS)
 range_search = algorithms_for(TreeKind.BPLUS).range_search

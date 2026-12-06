@@ -1,12 +1,20 @@
 """The shared contract: rules per tree kind, leaf helpers, signpost walk, registry."""
 
 import pytest
+from helpers import assert_valid, build
 
-from btree_stepper.core import (ALGORITHMS, Node, Operation, Phase, Rules, TreeKind,
-                                leaf_keys, leaf_paths)
+from btree_stepper.core import (
+    ALGORITHMS,
+    Node,
+    Operation,
+    Phase,
+    Rules,
+    TreeKind,
+    leaf_keys,
+    leaf_paths,
+)
 from btree_stepper.core.descend import descend
 from btree_stepper.core.steps import Recorder
-from helpers import assert_valid, build
 
 # order: (B/B+ max, B/B+ min, B* max, B* min, B* root max)
 LIMITS = {

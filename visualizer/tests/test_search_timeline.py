@@ -1,7 +1,7 @@
 import pytest
+from helpers import build
 
 from btree_stepper.core import Phase, Rules, Timeline, insert, search
-from helpers import build
 
 
 def test_search_found_and_not_found():

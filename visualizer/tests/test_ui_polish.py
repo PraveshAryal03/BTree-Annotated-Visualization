@@ -50,7 +50,7 @@ def _contrast(fg: str, bg: str) -> float:
 # ---- font and theme ---------------------------------------------------------
 
 def test_no_hardcoded_windows_only_font():
-    hits = [p.name for p in UI_SRC.rglob("*.py") if "Segoe" in p.read_text()]
+    hits = [p.name for p in UI_SRC.rglob("*.py") if "Segoe" in p.read_text(encoding="utf-8")]
     assert hits == []
 
 

@@ -1,6 +1,6 @@
 """Smoke tests for the Qt window, run without showing a real window."""
-
 import os
+from itertools import pairwise
 
 import pytest
 
@@ -29,7 +29,7 @@ def test_layout_children_do_not_overlap():
     tree = Node((20, 40), (Node((10,)), Node((30,)), Node((50, 60))))
     boxes = layout_tree(tree)
     kids = [boxes[(i,)] for i in range(3)]
-    for a, b in zip(kids, kids[1:]):
+    for a, b in pairwise(kids):
         assert a.x + a.width + SIBLING_GAP <= b.x + 0.001
     assert boxes[()].width == 2 * CELL_W
     assert layout_tree(None) == {}

@@ -61,7 +61,7 @@ def auto_scale(content: Rect, view_width: float, view_height: float) -> float:
 
 def step_zoom(scale: float, steps: float) -> float:
     """Zoom in (positive) or out (negative) by whole or partial steps."""
-    return min(max(scale * ZOOM_STEP ** steps, MIN_ZOOM), MAX_ZOOM)
+    return float(min(max(scale * ZOOM_STEP ** steps, MIN_ZOOM), MAX_ZOOM))
 
 
 def _box_rect(box: Box) -> Rect:

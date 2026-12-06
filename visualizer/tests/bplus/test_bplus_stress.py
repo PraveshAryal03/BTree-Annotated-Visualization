@@ -3,10 +3,10 @@
 import random
 
 import pytest
-
 from bplus_checks import assert_operation_contract, internal_keys
-from btree_stepper.core import Rules, TreeKind, algorithms_for, leaf_keys, leaf_paths, node_at
 from helpers import assert_valid
+
+from btree_stepper.core import Rules, TreeKind, algorithms_for, leaf_keys, leaf_paths, node_at
 
 ALGORITHMS = algorithms_for(TreeKind.BPLUS)
 

@@ -1,9 +1,9 @@
 import random
 
 import pytest
+from helpers import assert_valid, build
 
 from btree_stepper.core import Node, Phase, Rules, all_keys, delete
-from helpers import assert_valid, build
 
 
 def phases(op):

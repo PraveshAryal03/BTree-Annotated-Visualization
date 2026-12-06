@@ -4,10 +4,10 @@
 signposts, which leaves are linked, how full each node is) and only decides
 *how* it looks.
 """
-
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import pairwise
 
 from btree_stepper.core import Node, Path, Rules, TreeKind, leaf_paths, node_at
 
@@ -22,7 +22,7 @@ def leaf_links(rules: Rules, tree: Node | None) -> tuple[tuple[Path, Path], ...]
     if not rules.uses_signposts or tree is None:
         return ()
     paths = leaf_paths(tree)
-    return tuple(zip(paths, paths[1:]))
+    return tuple(pairwise(paths))
 
 
 @dataclass(frozen=True)

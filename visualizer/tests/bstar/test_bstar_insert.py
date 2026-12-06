@@ -1,8 +1,14 @@
 import random
 
 import pytest
-from bstar_support import (assert_signposts_are_real, assert_steps_sound,
-                           count_nodes, leaves, phases, rules)
+from bstar_support import (
+    assert_signposts_are_real,
+    assert_steps_sound,
+    count_nodes,
+    leaves,
+    phases,
+    rules,
+)
 from helpers import assert_valid, build
 
 from btree_stepper.core import Node, Phase, TreeKind, algorithms_for, node_at

@@ -1,8 +1,9 @@
 """B+ tree search never stops at a signpost."""
 
 from bplus_checks import assert_operation_contract, phases
-from btree_stepper.core import Node, Phase, Rules, TreeKind, algorithms_for, node_at
 from helpers import build
+
+from btree_stepper.core import Node, Phase, Rules, TreeKind, algorithms_for, node_at
 
 RULES = Rules(3, TreeKind.BPLUS)
 search = algorithms_for(TreeKind.BPLUS).search
