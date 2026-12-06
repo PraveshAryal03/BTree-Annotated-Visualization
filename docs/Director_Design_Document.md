@@ -280,4 +280,4 @@ because each builds on the previous:
 | `docs/Architecture_Diagrams.md` | Class and sequence diagrams for the annotation components |
 | `docs/DEVELOPMENT.md` | Build, test and CI instructions; dormant test files |
 | `docs/BTreeAlgorithm_Desc.md` | Inherited description of the B-tree implementation |
-| `Diagrams/` | Inherited class, sequence, use case and DFA diagrams (tree cores) |
+| `Diagrams/` | UML set for the Python design; the inherited C# PDFs are in `Diagrams/archive-csharp/` |

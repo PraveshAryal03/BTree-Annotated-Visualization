@@ -4,8 +4,10 @@ How the Python + Qt visualizer is put together. All paths are under
 `visualizer/src/btree_stepper/`.
 
 The diagrams are Mermaid, so they render on GitHub and diff like code. The
-older PDFs in `Diagrams/` describe the removed C# version and are kept only as
-history.
+full UML set (use cases, a class diagram with the UI, and the B+ and B\*
+algorithm flows) is in [`Diagrams/README.md`](../Diagrams/README.md). The older
+PDFs in `Diagrams/archive-csharp/` describe the removed C# version and are kept
+only as history.
 
 ---
 
